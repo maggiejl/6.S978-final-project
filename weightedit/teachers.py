@@ -24,7 +24,6 @@ ARCHS: dict[str, list[int]] = {
     "h16": [16],
     "h32": [32],
     "h64": [64],
-    "h16-16": [16, 16],  # depth side experiment
 }
 
 TEACHER_SEED = 0

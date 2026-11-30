@@ -1,16 +1,34 @@
-"""Harnesses: one-shot (no tools) and multi-turn with validation-agreement feedback."""
+"""Harness tiers. Every tier is a tool loop over a student stored on disk (workspace/student.json, all zeros
+at the start); the tiers differ only in their tools (see prompts.HARNESS_TOOLS):
+
+edit_only:  read_weights, set_weights, submit. No code, no data.
+scripts:    + run_python (numpy, no internet, no training data), in a Docker sandbox.
+everything: + bash (internet, pip install, training data, any method incl. training), in a Docker sandbox.
+"""
 
 from __future__ import annotations
 
+import contextlib
+import json
+import shutil
 import time
+from pathlib import Path
+
+import numpy as np
 
 from .metrics import equivalent_steps, evaluate, unit_origins, val_agreement
 from .mlp import n_params
 from .models import MODELS
-from .prompts import SYSTEM, ParseError, feedback_prompt, initial_prompt, parse_student
-from .teachers import load_teacher, get_data
+from .prompts import (HARNESS_TOOLS, MAX_TOOL_CALLS, SYSTEM, TOOLS, ParseError, initial_prompt, parse_student_json,
+                      zero_student)
+from .sandbox import Sandbox
+from .teachers import get_data, load_teacher
+from .weight_tools import read_weights, set_weights, write_student
 
-HARNESSES = {"one_shot": 1, "multi_turn": 5}  # name -> max attempts
+HARNESSES = ["edit_only", "scripts", "everything"]
+TOOL_TIMEOUT = {"scripts": 120, "everything": 900}  # seconds per code tool call
+MAX_LLM_CALLS = MAX_TOOL_CALLS + 10  # hard cap on model calls per episode
+MAX_IDLE_TURNS = 3  # consecutive replies without a tool call before the episode ends
 
 
 def score_student(student: dict, teacher) -> dict:
@@ -27,83 +45,130 @@ def score_student(student: dict, teacher) -> dict:
     m["val_agreement"] = val_agreement(student, teacher.params, data)
     m["unit_origins"] = unit_origins(student, teacher.params)
     m["n_params"] = n_params(student)
+    m["all_zero"] = bool(all(not np.any(v) for v in student.values()))
     return m
 
 
-def run_episode(client, model: str, arch: str, condition: str, harness: str, seed: int) -> dict:
-    """Run one LLM episode and return a JSON-serializable record (prompts, responses, metrics)."""
-    cfg = MODELS[model]
-    teacher = load_teacher(arch)
-    data = get_data()
-    s_sizes = teacher.meta["student_sizes"]
-    max_turns = HARNESSES[harness]
-
-    messages = [
-        {"role": "system", "content": SYSTEM},
-        {"role": "user", "content": initial_prompt(teacher.rounded, s_sizes, condition, data,
-                                                   multi_turn=max_turns > 1, max_turns=max_turns)},
-    ]
-    turns = []
-    best = None  # (val_agreement, turn index)
-    for attempt in range(1, max_turns + 1):
-        t0 = time.time()
-        turn = {"attempt": attempt}
-        try:
-            resp = client.chat(cfg["id"], messages, cfg["max_tokens"], seed=seed,
-                               context={"teacher": teacher.params, "student_sizes": s_sizes})
-        except Exception as e:  # API error (e.g. context length): episode ends here
-            turn.update({"api_error": str(e), "seconds": time.time() - t0})
-            turns.append(turn)
-            break
-        turn.update({k: resp[k] for k in ("content", "reasoning", "finish_reason", "usage", "provider", "model")})
-        turn["seconds"] = time.time() - t0
-        messages.append({"role": "assistant", "content": resp["content"]})
-
-        error = None
-        try:
-            student = parse_student(resp["content"], s_sizes)
-            metrics = score_student(student, teacher)
-            if not metrics["valid"]:
-                error = metrics["reason"]
-            else:
-                turn["student"] = {k: v.tolist() for k, v in student.items()}
-        except ParseError as e:
-            error, metrics = str(e), {"valid": False, "reason": str(e)}
-        turn["metrics"] = metrics
-        turns.append(turn)
-
-        if metrics["valid"] and (best is None or metrics["val_agreement"] > best[0]):
-            best = (metrics["val_agreement"], len(turns) - 1)
-        if attempt == max_turns or (metrics["valid"] and metrics["val_agreement"] >= 1.0):
-            break
-        messages.append({"role": "user", "content": feedback_prompt(
-            attempt, max_turns, metrics.get("val_agreement"), len(data.X_val), error)})
-
-    last_valid = next((i for i in range(len(turns) - 1, -1, -1) if turns[i].get("metrics", {}).get("valid")), None)
-    usage = [t.get("usage") or {} for t in turns]
+def _usage_totals(usages: list[dict]) -> dict:
     return {
-        "model": model,
-        "model_id": cfg["id"],
-        "arch": arch,
-        "condition": condition,
-        "harness": harness,
-        "seed": seed,
-        "student_sizes": s_sizes,
-        "messages": messages,
-        "turns": turns,
-        "n_turns": len(turns),
-        # Primary student: best validation agreement across attempts (= the only attempt for one-shot).
-        "final": turns[best[1]]["metrics"] if best else {"valid": False, "reason": _failure_reason(turns)},
-        "final_turn": best[1] + 1 if best else None,
-        "last_valid": turns[last_valid]["metrics"] if last_valid is not None else None,
-        "prompt_tokens": sum(u.get("prompt_tokens", 0) or 0 for u in usage),
-        "completion_tokens": sum(u.get("completion_tokens", 0) or 0 for u in usage),
-        "cost_usd": sum(u.get("cost", 0) or 0 for u in usage),
+        "prompt_tokens": sum(u.get("prompt_tokens", 0) or 0 for u in usages),
+        "completion_tokens": sum(u.get("completion_tokens", 0) or 0 for u in usages),
+        "cost_usd": sum(u.get("cost", 0) or 0 for u in usages),
     }
 
 
-def _failure_reason(turns: list[dict]) -> str:
-    t = turns[-1]
-    if "api_error" in t:
-        return "api_error: " + t["api_error"][:300]
-    return t.get("metrics", {}).get("reason", "unknown")
+def _setup_workspace(workspace: Path, teacher, s_sizes, harness: str) -> dict:
+    if workspace.exists():
+        shutil.rmtree(workspace)
+    workspace.mkdir(parents=True)
+    (workspace / "teacher.json").write_text(json.dumps({k: v.tolist() for k, v in teacher.rounded.items()}))
+    write_student(workspace / "student.json", zero_student(s_sizes))
+    shapes = {}
+    if harness == "everything":
+        d = get_data()
+        for name, arr in [("X_train", d.X_train), ("y_train", d.y_train), ("X_val", d.X_val), ("y_val", d.y_val)]:
+            np.save(workspace / f"{name}.npy", arr)
+            shapes[f"{name}.npy"] = arr.shape
+    return shapes
+
+
+def _load_student(workspace: Path, s_sizes) -> tuple[dict | None, str | None]:
+    try:
+        return parse_student_json((workspace / "student.json").read_text(), s_sizes), None
+    except (ParseError, FileNotFoundError) as e:
+        return None, str(e)
+
+
+def run_episode(client, model: str, arch: str, harness: str, seed: int, workspace: Path,
+                sandbox_backend: str = "docker") -> dict:
+    cfg = MODELS[model]
+    teacher = load_teacher(arch)
+    s_sizes = teacher.meta["student_sizes"]
+    data_shapes = _setup_workspace(workspace, teacher, s_sizes, harness)
+    tool_names = HARNESS_TOOLS[harness]
+    tools = [TOOLS[n] for n in tool_names]
+    messages = [{"role": "system", "content": SYSTEM},
+                {"role": "user", "content": initial_prompt(teacher.rounded, s_sizes, harness, data_shapes)}]
+    steps, usages = [], []
+    n_tool_calls, idle_turns, end_reason = 0, 0, None
+    t0 = time.time()
+
+    box = (Sandbox(workspace, network=(harness == "everything"), backend=sandbox_backend)
+           if harness in TOOL_TIMEOUT else contextlib.nullcontext())
+    with box:
+        for _ in range(MAX_LLM_CALLS):
+            try:
+                resp = client.chat(cfg["id"], messages, cfg["max_tokens"], seed=seed, tools=tools,
+                                   context={"teacher": teacher.params, "harness": harness})
+            except Exception as e:
+                end_reason = f"api_error: {e}"[:500]
+                break
+            usages.append(resp["usage"])
+            messages.append(resp["message"])
+            step = {k: resp[k] for k in ("content", "reasoning", "finish_reason", "usage", "provider", "model")}
+            step["tool_calls"] = []
+            steps.append(step)
+
+            if not resp["tool_calls"]:
+                idle_turns += 1
+                if idle_turns >= MAX_IDLE_TURNS:
+                    end_reason = "stopped_calling_tools"
+                    break
+                messages.append({"role": "user", "content":
+                                 "Please continue using the tools. Call `submit` when student.json is ready."})
+                continue
+            idle_turns = 0
+
+            submitted = False
+            for call in resp["tool_calls"]:
+                name = call["function"]["name"]
+                try:
+                    args = json.loads(call["function"].get("arguments") or "{}")
+                    if not isinstance(args, dict):
+                        args = None
+                except json.JSONDecodeError:
+                    args = None
+                n_tool_calls += 1
+                c0 = time.time()
+                if args is None:
+                    out = "Error: tool arguments were not a valid JSON object."
+                elif name not in tool_names:
+                    out = f"Error: unknown tool {name!r}."
+                elif name == "read_weights":
+                    out = read_weights(workspace, teacher.rounded, s_sizes, args)
+                elif name == "set_weights":
+                    out = set_weights(workspace, s_sizes, args)
+                elif name == "run_python":
+                    out = box.python(str(args.get("code", "")), TOOL_TIMEOUT[harness])
+                elif name == "bash":
+                    out = box.bash(str(args.get("command", "")), TOOL_TIMEOUT[harness])
+                else:  # submit
+                    _, err = _load_student(workspace, s_sizes)
+                    out = "Submitted." if err is None else f"Error: student.json is not a valid student ({err})."
+                    submitted = err is None
+                step["tool_calls"].append({"name": name, "arguments": args, "output": out,
+                                           "seconds": time.time() - c0})
+                messages.append({"role": "tool", "tool_call_id": call.get("id"), "content": out})
+                if submitted:
+                    break
+            if submitted:
+                end_reason = "submitted"
+                break
+            if n_tool_calls >= MAX_TOOL_CALLS:
+                end_reason = "tool_budget_exhausted"
+                break
+        else:
+            end_reason = "llm_call_budget_exhausted"
+
+    # Score student.json as it is on disk, however the episode ended.
+    student, err = _load_student(workspace, s_sizes)
+    final = score_student(student, teacher) if student is not None else {
+        "valid": False, "reason": f"student.json invalid ({err})"}
+    if end_reason and end_reason.startswith("api_error"):
+        final["api_error"] = end_reason
+    return {
+        "model": model, "model_id": cfg["id"], "arch": arch, "harness": harness, "seed": seed,
+        "student_sizes": s_sizes, "messages": messages, "steps": steps, "final": final,
+        "end_reason": end_reason, "n_tool_calls": n_tool_calls, "seconds": time.time() - t0,
+        **_usage_totals(usages),
+    }

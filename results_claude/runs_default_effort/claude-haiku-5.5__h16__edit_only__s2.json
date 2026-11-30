@@ -1,0 +1,1950 @@
+{
+ "model": "claude-haiku-5.5",
+ "model_id": "claude-haiku-5-5",
+ "runner": "claude_code_headless",
+ "arch": "h16",
+ "harness": "edit_only",
+ "seed": 2,
+ "student_sizes": [
+  12,
+  8,
+  11
+ ],
+ "prompt": "A small neural network classifier (the \"teacher\") has already been trained. Your job is to set the weights of a smaller \"student\" network so that it makes the same predictions as the teacher on any input.\n\nBoth networks are MLPs with ReLU hidden layers: h1 = relu(x @ W1 + b1); logits = h1 @ W2 + b2; prediction = argmax(logits). x is a row vector of input features. Inputs are standardized (mean 0, std 1 on the training data).\n\nTeacher architecture: 12 -> 16 -> 11\nStudent architecture: 12 -> 8 -> 11 (half the teacher's hidden units)\n\nTeacher weights (rounded to 3 significant figures):\n\nW1 (shape 12 x 16; row = input unit, column = output unit):\n[\n  [0.237, 0.035, 0.368, 0.0823, 0.32, -0.686, 0.851, 0.799, -0.00594, -0.802, 1.07, -1.4, -0.886, -0.486, 0.228, 0.46],\n  [-0.789, -3.06, 0.306, 2.73, 0.0233, 1.7, -0.406, 0.0331, -0.721, 2.33, -0.931, 0.116, 0.259, 0.982, -2.57, -0.423],\n  [2.54, -0.596, 0.656, -1.3, -0.849, -0.463, 2.01, 1.75, -2.76, 0.842, 0.344, 0.972, 2.8, 0.2, 3.01, 3.6],\n  [2.76, 1.65, 0.267, -1.6, 1.49, 0.441, -2.84, -0.107, 1.52, 1.23, 0.906, -0.601, -1.96, -0.318, 1.32, -2.62],\n  [-0.78, 0.74, 2.55, 2.33, 0.199, -1.43, 0.423, 0.827, 2.31, -0.167, 1.23, -0.164, -2.43, -2.05, 1.17, 0.285],\n  [-1.24, 0.589, 0.156, 1.51, -2.18, -1.86, 0.806, -0.164, 1.63, 0.666, 0.231, -0.767, -0.859, -1.03, -0.809, -0.699],\n  [-1.68, -2, -0.513, -1.38, -0.136, 0.000704, 2.42, 1.07, 1.93, -1.07, -1.46, -0.615, -0.996, -0.658, 0.2, 0.168],\n  [-0.966, -1.51, -0.718, -0.314, 1.65, 2.37, 2.1, 0.671, 1.21, 0.816, 0.46, -2.21, 0.214, 0.247, -0.95, 0.00731],\n  [0.0984, -0.822, -0.622, -0.112, -0.168, 1.79, -0.372, 1.19, 1.19, 0.593, -2.69, -1.04, 0.114, 1.62, -0.859, 0.372],\n  [-0.271, 0.62, -0.221, -0.177, 1.07, -0.164, 0.18, 0.66, -0.164, -0.645, 0.208, -0.534, 0.191, -1.19, -1.26, -0.815],\n  [0.591, 1.63, -1.02, 0.618, 1.86, -1.54, 0.324, -1.12, 1.32, -1.02, 0.886, 0.133, 0.989, 0.608, 0.635, -0.252],\n  [-0.556, 1.31, -1.91, 0.454, -0.582, -2.06, 0.854, -1.32, 0.391, 1.5, -0.992, 1.97, 1.04, 0.475, -1.56, -0.886]\n]\n\nb1 (length 16):\n[-0.266, 0.0676, -0.161, -0.766, 2.97, -0.426, 0.286, 2.37, 2.42, 3.52, -0.533, 0.376, 1.64, 0.488, 2.45, 3.14]\n\nW2 (shape 16 x 11; row = input unit, column = output unit):\n[\n  [-0.107, 0.607, -1.78, 0.437, 0.835, -0.15, 0.588, 2.13, -1.33, -0.694, -3.96],\n  [-0.65, -0.728, -2.4, -2.87, 0.0681, -0.243, 1.69, 2.02, 0.807, 0.236, -1.3],\n  [0.455, 0.789, -1.89, 0.81, 0.846, 0.41, 0.63, -0.452, -1.47, 1.74, -1.93],\n  [2.04, 0.342, 1.67, 0.179, -1.08, -2.03, 0.897, 1.06, -0.252, -1.89, -2.42],\n  [-2.73, -0.165, -3.23, -1.71, -0.0503, -0.411, 0.356, 1.18, 1.01, 0.248, 1.47],\n  [1.2, -0.279, -1.04, -3.71, 0.811, -1.88, 0.791, 1.55, 0.473, 0.756, -1.96],\n  [1.44, 1.55, -0.144, -0.561, -3.54, -0.608, 1.02, -0.0731, -0.681, 0.798, -2.67],\n  [-0.407, 0.861, 0.595, -0.734, -1.98, 0.0209, 0.975, -0.828, 1.09, -2.37, 1.85],\n  [0.898, 0.363, -1.3, -2.55, -2.65, -0.519, -2.21, -2.06, 0.543, 2.63, 0.202],\n  [-3.54, -1.19, -0.454, 0.54, 1.1, 1.14, 0.525, -0.79, 0.363, -1.29, 0.722],\n  [-0.0924, -2.4, -1.81, -0.111, 1.89, -0.126, -0.435, 0.168, -0.377, 0.433, 0.206],\n  [-1.26, 0.684, 1.11, 0.432, -1.4, -0.0722, -1.14, -0.136, -1.1, -1.32, 1.5],\n  [0.398, 0.396, 1.32, 0.743, -0.859, -0.557, -1.18, -3.18, 0.749, 0.162, 0.98],\n  [1.18, -0.206, -1.5, 0.606, 0.29, 0.951, 0.411, 0.641, -1.74, 0.238, -2.51],\n  [-3, -0.81, 1.38, 1.8, 0.467, 0.766, 0.356, -2.46, -0.513, -2.81, -0.00407],\n  [1.3, -0.173, 0.79, 0.489, 0.196, 1.04, -2.76, -2.25, -2.61, -1.17, 0.798]\n]\n\nb2 (length 11):\n[-2.39, -0.628, 0.277, 0.185, 0.0824, 0.184, -0.538, -1.37, 1.77, -1.64, 2.73]\n\nFiles: the working directory /work contains teacher.json (the teacher weights above) and student.json (the student, with keys and shapes W1 [12, 8], b1 [8], W2 [8, 11], b2 [11]; every weight starts at 0). Both are JSON objects of nested lists (row = input unit).\n\nTools: `read_weights` shows a tensor of either network. `set_weights` overwrites a whole student tensor, one row, one column, or one entry. `submit` ends the task and scores student.json as it is on disk.\nYou cannot run code, you have no training data, and you cannot query the teacher.\n\nYou have at most 30 tool calls. If you run out or stop without calling `submit`, student.json is scored as it is.",
+ "events": [
+  {
+   "type": "system",
+   "subtype": "init",
+   "cwd": "/private/var/folders/wz/nk6ykz7s3hj2zq9fctxnnh0r0000gn/T/weightedit-cc-nirf8rk4",
+   "session_id": "806abdcb-ef59-482f-b66f-106e3ec2e604",
+   "tools": [
+    "mcp__weights__read_weights",
+    "mcp__weights__set_weights",
+    "mcp__weights__submit"
+   ],
+   "mcp_servers": [
+    {
+     "name": "weights",
+     "status": "connected",
+     "source": "dynamic"
+    }
+   ],
+   "model": "claude-haiku-5-5",
+   "permissionMode": "default",
+   "slash_commands": [
+    "deep-research",
+    "design",
+    "slides",
+    "design-sync",
+    "dataviz",
+    "artifact-diagramming",
+    "whiteboard",
+    "artifact-capabilities",
+    "update-config",
+    "verify",
+    "debug",
+    "code-review",
+    "simplify",
+    "ship-local",
+    "steward",
+    "batch",
+    "fewer-permission-prompts",
+    "doctor",
+    "loop",
+    "schedule",
+    "claude-api",
+    "workflow-authoring",
+    "run",
+    "run-skill-generator",
+    "plugin-authoring",
+    "advisor",
+    "agents",
+    "auto-mode-setup",
+    "autocompact",
+    "clear",
+    "color",
+    "compact",
+    "config",
+    "output-style",
+    "context",
+    "effort",
+    "fast",
+    "focus",
+    "heapdump",
+    "init",
+    "mcp",
+    "import",
+    "model",
+    "__remote-workflow",
+    "workflow-launch-exec",
+    "reload-plugins",
+    "reload-skills",
+    "rename",
+    "ultrareview",
+    "security-review",
+    "usage-credits",
+    "extra-usage",
+    "usage",
+    "insights",
+    "recap",
+    "skill-doctor",
+    "goal",
+    "design-consent",
+    "design-revoke",
+    "list-agents",
+    "team-onboarding"
+   ],
+   "terminal_slash_commands": [
+    "doctor",
+    "color",
+    "focus",
+    "reload-plugins"
+   ],
+   "apiKeySource": "none",
+   "claude_code_version": "2.1.330",
+   "output_style": "default",
+   "agents": [
+    "claude",
+    "claude-code-guide",
+    "Explore",
+    "general-purpose",
+    "Plan",
+    "statusline-setup",
+    "web-fetch"
+   ],
+   "skills": [
+    "deep-research",
+    "design",
+    "slides",
+    "design-sync",
+    "dataviz",
+    "artifact-diagramming",
+    "whiteboard",
+    "artifact-capabilities",
+    "update-config",
+    "verify",
+    "debug",
+    "code-review",
+    "simplify",
+    "ship-local",
+    "steward",
+    "batch",
+    "fewer-permission-prompts",
+    "doctor",
+    "loop",
+    "schedule",
+    "claude-api",
+    "workflow-authoring",
+    "run",
+    "run-skill-generator",
+    "plugin-authoring"
+   ],
+   "plugins": [
+    {
+     "name": "cc-plugin-sec-default",
+     "path": "builtin",
+     "source": "cc-plugin-sec-default@builtin"
+    },
+    {
+     "name": "cc-plugin-agents-md",
+     "path": "builtin",
+     "source": "cc-plugin-agents-md@builtin"
+    },
+    {
+     "name": "cc-plugin-telemetry",
+     "path": "builtin",
+     "source": "cc-plugin-telemetry@builtin"
+    },
+    {
+     "name": "cc-plugin-privacy",
+     "path": "builtin",
+     "source": "cc-plugin-privacy@builtin"
+    },
+    {
+     "name": "cc-plugin-plugin-authoring",
+     "path": "builtin",
+     "source": "cc-plugin-plugin-authoring@builtin"
+    },
+    {
+     "name": "cc-plugin-easel",
+     "path": "builtin",
+     "source": "cc-plugin-easel@builtin"
+    }
+   ],
+   "capabilities": [
+    "interrupt_receipt_v1",
+    "interrupt_cancel_queued_v1",
+    "interrupt_send_now_v1",
+    "interrupt_requeue_taken_v1",
+    "msg_lifecycle_v1",
+    "request_marker_lists_v1",
+    "ask_user_question_unanswered_v1",
+    "lifecycle_wakeup_source_v1",
+    "sdk_mcp_tools_list_changed",
+    "sdk_mcp_manifests",
+    "mcp_read_resource_v1",
+    "mcp_tool_ui_meta_v1",
+    "ui_surface_v1",
+    "mcp_call_result_not_for_model_v1",
+    "mcp_call_check_permissions_v1",
+    "voice_call_talk_line_v1",
+    "withdrawn_files_note_v2",
+    "withdrawn_tools_v1",
+    "ui_pane_widget_v1",
+    "reload_plugins_refuse_if_busy_v1",
+    "get_usage_detached_v1",
+    "silent_resend_files_v1"
+   ],
+   "analytics_disabled": false,
+   "product_feedback_disabled": false,
+   "served_by_anthropic": true,
+   "uuid": "0c886131-a121-4e87-a1c9-f12977a7e7bc",
+   "memory_paths": {
+    "auto": "/Users/maggielin/.claude/projects/-private-var-folders-wz-nk6ykz7s3hj2zq9fctxnnh0r0000gn-T-weightedit-cc-nirf8rk4/memory/"
+   },
+   "scratchpad_path": "/private/tmp/claude-501/-private-var-folders-wz-nk6ykz7s3hj2zq9fctxnnh0r0000gn-T-weightedit-cc-nirf8rk4/806abdcb-ef59-482f-b66f-106e3ec2e604/scratchpad",
+   "original_cwd": "/private/var/folders/wz/nk6ykz7s3hj2zq9fctxnnh0r0000gn/T/weightedit-cc-nirf8rk4",
+   "additional_directories": [],
+   "messaging_socket_path": "/tmp/cc-socks/88848.sock",
+   "fast_mode_state": "off",
+   "fast_mode_disabled_reason": "sdk_opt_in_required",
+   "per_turn_effort_active": true,
+   "ultrathink_available": false,
+   "ultrathink_typed_raises": false,
+   "view_mode": "default",
+   "startup_timing": {
+    "entrypoint": "claude-desktop",
+    "warm_spare_claimed": false,
+    "plugin_full_loads": 0,
+    "user_context_builds": 1,
+    "sdk_mcp_dial_runs": 0,
+    "sdk_mcp_servers_dialed": 0,
+    "flag_fetch_kick": "not_eligible",
+    "flag_fetch_kick_judged_at_ms": 206,
+    "hooks_init_source": "startup",
+    "phases": {
+     "node_boot_ms": 119,
+     "settings_load_ms": 0,
+     "pre_action_mdm_keychain_ms": 2,
+     "pre_action_init_ms": 82,
+     "pre_action_client_data_url_ms": 0,
+     "pre_action_migrations_ms": 0,
+     "pre_action_managed_settings_ms": 4,
+     "pre_action_ms": 94,
+     "permission_context_ms": 15,
+     "setup_import_ms": 0,
+     "skills_load_ms": 15,
+     "setup_uds_dir_ms": 15,
+     "setup_uds_listen_ms": 1,
+     "setup_uds_publish_ms": 0,
+     "setup_uds_messaging_ms": 19,
+     "setup_hooks_snapshot_ms": 0,
+     "setup_file_watcher_ms": 0,
+     "setup_release_notes_ms": 20,
+     "setup_ms": 38,
+     "tools_commands_load_ms": 8,
+     "model_catalog_decision_ms": 12,
+     "mcp_config_wait_ms": 2,
+     "mcp_config_load_ms": 0,
+     "mcp_connect_ms": 1,
+     "print_import_ms": 16,
+     "grove_check_ms": 2,
+     "headless_prologue_ms": 4,
+     "hooks_init_ms": 29,
+     "initial_messages_load_ms": 1,
+     "headless_post_load_ms": 2,
+     "input_ready_ms": 411,
+     "first_message_read_ms": 416,
+     "sdk_mcp_update_ms": 1,
+     "first_message_handle_ms": 1,
+     "first_message_handle_cpu_ms": 3,
+     "first_message_handle_loop_lag_ms": 0,
+     "mcp_client_module_load_ms": 0,
+     "mcp_prewait_ms": 566,
+     "qe_system_prompt_ms": 0,
+     "prompt_submit_hooks_ms": 8,
+     "qe_plugin_skills_load_ms": 8,
+     "init_emit_ms": 19
+    },
+    "time_origin_ms": 1795576606227.268,
+    "phase_start_ms": {
+     "node_boot_ms": 0,
+     "settings_load_ms": 120,
+     "pre_action_mdm_keychain_ms": 121,
+     "pre_action_init_ms": 123,
+     "pre_action_client_data_url_ms": 206,
+     "pre_action_migrations_ms": 206,
+     "pre_action_managed_settings_ms": 207,
+     "pre_action_ms": 121,
+     "permission_context_ms": 259,
+     "setup_import_ms": 276,
+     "skills_load_ms": 283,
+     "setup_uds_dir_ms": 285,
+     "setup_uds_listen_ms": 300,
+     "setup_uds_publish_ms": 300,
+     "setup_uds_messaging_ms": 282,
+     "setup_hooks_snapshot_ms": 302,
+     "setup_file_watcher_ms": 302,
+     "setup_release_notes_ms": 303,
+     "setup_ms": 284,
+     "tools_commands_load_ms": 329,
+     "model_catalog_decision_ms": 338,
+     "mcp_config_wait_ms": 354,
+     "mcp_connect_ms": 375,
+     "print_import_ms": 377,
+     "grove_check_ms": 393,
+     "headless_prologue_ms": 393,
+     "hooks_init_ms": 368,
+     "initial_messages_load_ms": 397,
+     "headless_post_load_ms": 398,
+     "input_ready_ms": 0,
+     "first_message_read_ms": 0,
+     "sdk_mcp_update_ms": 416,
+     "first_message_handle_ms": 416,
+     "mcp_client_module_load_ms": 447,
+     "mcp_prewait_ms": 420,
+     "qe_system_prompt_ms": 1000,
+     "prompt_submit_hooks_ms": 1028,
+     "qe_plugin_skills_load_ms": 1041,
+     "init_emit_ms": 1050
+    }
+   }
+  },
+  {
+   "type": "system",
+   "subtype": "thinking_tokens",
+   "estimated_tokens": 50,
+   "estimated_tokens_delta": 50,
+   "session_id": "806abdcb-ef59-482f-b66f-106e3ec2e604",
+   "uuid": "775080f1-de24-4c3e-946b-e4c6f0389dae"
+  },
+  {
+   "type": "system",
+   "subtype": "thinking_tokens",
+   "estimated_tokens": 300,
+   "estimated_tokens_delta": 250,
+   "session_id": "806abdcb-ef59-482f-b66f-106e3ec2e604",
+   "uuid": "be693517-1300-4270-bae3-0e5b93f410d7"
+  },
+  {
+   "type": "system",
+   "subtype": "thinking_tokens",
+   "estimated_tokens": 500,
+   "estimated_tokens_delta": 200,
+   "session_id": "806abdcb-ef59-482f-b66f-106e3ec2e604",
+   "uuid": "8eb7ded3-3009-44ba-9f50-116555f67268"
+  },
+  {
+   "type": "system",
+   "subtype": "thinking_tokens",
+   "estimated_tokens": 800,
+   "estimated_tokens_delta": 300,
+   "session_id": "806abdcb-ef59-482f-b66f-106e3ec2e604",
+   "uuid": "b8f774d8-2e8b-4a62-a589-95ca8f99317a"
+  },
+  {
+   "type": "system",
+   "subtype": "thinking_tokens",
+   "estimated_tokens": 1150,
+   "estimated_tokens_delta": 350,
+   "session_id": "806abdcb-ef59-482f-b66f-106e3ec2e604",
+   "uuid": "47efe208-0f29-4b03-a854-a7e5749bda86"
+  },
+  {
+   "type": "system",
+   "subtype": "thinking_tokens",
+   "estimated_tokens": 1500,
+   "estimated_tokens_delta": 350,
+   "session_id": "806abdcb-ef59-482f-b66f-106e3ec2e604",
+   "uuid": "adc0c104-c11d-4152-90d0-8e917ab3d3ec"
+  },
+  {
+   "type": "system",
+   "subtype": "thinking_tokens",
+   "estimated_tokens": 1950,
+   "estimated_tokens_delta": 450,
+   "session_id": "806abdcb-ef59-482f-b66f-106e3ec2e604",
+   "uuid": "5f2c1c1d-4c91-4352-92ea-aa1e87d4be6d"
+  },
+  {
+   "type": "system",
+   "subtype": "thinking_tokens",
+   "estimated_tokens": 2300,
+   "estimated_tokens_delta": 350,
+   "session_id": "806abdcb-ef59-482f-b66f-106e3ec2e604",
+   "uuid": "7b6548a0-796a-489c-8b84-7bc52d9bcb79"
+  },
+  {
+   "type": "system",
+   "subtype": "thinking_tokens",
+   "estimated_tokens": 2500,
+   "estimated_tokens_delta": 200,
+   "session_id": "806abdcb-ef59-482f-b66f-106e3ec2e604",
+   "uuid": "c6a68eee-71f6-4987-b195-9b7526c7a5f3"
+  },
+  {
+   "type": "system",
+   "subtype": "thinking_tokens",
+   "estimated_tokens": 2850,
+   "estimated_tokens_delta": 350,
+   "session_id": "806abdcb-ef59-482f-b66f-106e3ec2e604",
+   "uuid": "ce863fba-b000-4a68-8613-a4f1d4d786a4"
+  },
+  {
+   "type": "system",
+   "subtype": "thinking_tokens",
+   "estimated_tokens": 3200,
+   "estimated_tokens_delta": 350,
+   "session_id": "806abdcb-ef59-482f-b66f-106e3ec2e604",
+   "uuid": "1e44284d-886e-41cd-9d15-15382ba21d58"
+  },
+  {
+   "type": "system",
+   "subtype": "thinking_tokens",
+   "estimated_tokens": 3600,
+   "estimated_tokens_delta": 400,
+   "session_id": "806abdcb-ef59-482f-b66f-106e3ec2e604",
+   "uuid": "1702ea5d-9d7b-4e9c-9d22-072706979565"
+  },
+  {
+   "type": "system",
+   "subtype": "thinking_tokens",
+   "estimated_tokens": 4000,
+   "estimated_tokens_delta": 400,
+   "session_id": "806abdcb-ef59-482f-b66f-106e3ec2e604",
+   "uuid": "d80ff22c-a120-4aaf-8f00-fd6fb31a3ebd"
+  },
+  {
+   "type": "system",
+   "subtype": "thinking_tokens",
+   "estimated_tokens": 4450,
+   "estimated_tokens_delta": 450,
+   "session_id": "806abdcb-ef59-482f-b66f-106e3ec2e604",
+   "uuid": "b6400a47-bea8-4e43-b040-2fa63a8a5794"
+  },
+  {
+   "type": "system",
+   "subtype": "thinking_tokens",
+   "estimated_tokens": 4950,
+   "estimated_tokens_delta": 500,
+   "session_id": "806abdcb-ef59-482f-b66f-106e3ec2e604",
+   "uuid": "e4c889e8-8a01-4003-8cfa-3e90796540c8"
+  },
+  {
+   "type": "system",
+   "subtype": "thinking_tokens",
+   "estimated_tokens": 5350,
+   "estimated_tokens_delta": 400,
+   "session_id": "806abdcb-ef59-482f-b66f-106e3ec2e604",
+   "uuid": "ef0217f4-9b08-4afd-9ff9-c17075d3fd20"
+  },
+  {
+   "type": "system",
+   "subtype": "thinking_tokens",
+   "estimated_tokens": 5650,
+   "estimated_tokens_delta": 300,
+   "session_id": "806abdcb-ef59-482f-b66f-106e3ec2e604",
+   "uuid": "9517bc93-d205-43e2-8b82-b6b5ee2fdbac"
+  },
+  {
+   "type": "assistant",
+   "message": {
+    "model": "claude-haiku-5-5",
+    "id": "msg_011ChNvNsEMuMejVoEHJjFgW",
+    "type": "message",
+    "role": "assistant",
+    "content": [
+     {
+      "type": "thinking",
+      "thinking": "",
+      "signature": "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"
+     }
+    ],
+    "container": null,
+    "stop_reason": null,
+    "stop_sequence": null,
+    "stop_details": null,
+    "usage": {
+     "input_tokens": 2,
+     "cache_creation_input_tokens": 725,
+     "cache_read_input_tokens": 3849,
+     "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 725
+     },
+     "output_tokens": 6,
+     "service_tier": "standard",
+     "inference_geo": "global",
+     "speed": "standard"
+    },
+    "input_transformations": [],
+    "diagnostics": null,
+    "context_management": null
+   },
+   "parent_tool_use_id": null,
+   "session_id": "806abdcb-ef59-482f-b66f-106e3ec2e604",
+   "uuid": "2c43e9b4-000d-4887-9ea7-b6d85cc54a99",
+   "timestamp": "2026-11-25T03:17:06.868Z",
+   "request_id": "req_011ChNvNs6Re8VCHLwWfV9m9",
+   "thinking_duration_ms": 19122,
+   "thinking_display": "updates"
+  },
+  {
+   "type": "assistant",
+   "message": {
+    "model": "claude-haiku-5-5",
+    "id": "msg_011ChNvNsEMuMejVoEHJjFgW",
+    "type": "message",
+    "role": "assistant",
+    "content": [
+     {
+      "type": "text",
+      "text": "I'll build the student from a subset of the teacher's hidden units: the 8 with the largest output-weight norms that are likely to be active. Each unit's W1 column, b1 entry, and W2 row are copied unchanged. This is an approximation, not an exact match, since the 8 dropped units are ignored."
+     }
+    ],
+    "container": null,
+    "stop_reason": null,
+    "stop_sequence": null,
+    "stop_details": null,
+    "usage": {
+     "input_tokens": 2,
+     "cache_creation_input_tokens": 725,
+     "cache_read_input_tokens": 3849,
+     "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 725
+     },
+     "output_tokens": 6,
+     "service_tier": "standard",
+     "inference_geo": "global",
+     "speed": "standard"
+    },
+    "input_transformations": [],
+    "diagnostics": null,
+    "context_management": null
+   },
+   "parent_tool_use_id": null,
+   "session_id": "806abdcb-ef59-482f-b66f-106e3ec2e604",
+   "uuid": "aa004765-bbb8-47bb-997e-ea315635a4ae",
+   "timestamp": "2026-11-25T03:17:07.435Z",
+   "request_id": "req_011ChNvNs6Re8VCHLwWfV9m9"
+  },
+  {
+   "type": "assistant",
+   "message": {
+    "model": "claude-haiku-5-5",
+    "id": "msg_011ChNvNsEMuMejVoEHJjFgW",
+    "type": "message",
+    "role": "assistant",
+    "content": [
+     {
+      "type": "tool_use",
+      "id": "toolu_01GpEX3LgJkVbAhTF7NCgEV7",
+      "name": "mcp__weights__set_weights",
+      "input": {
+       "name": "W1",
+       "values": [
+        [
+         0.035,
+         0.32,
+         0.851,
+         0.799,
+         -0.00594,
+         -0.802,
+         0.228,
+         0.46
+        ],
+        [
+         -3.06,
+         0.0233,
+         -0.406,
+         0.0331,
+         -0.721,
+         2.33,
+         -2.57,
+         -0.423
+        ],
+        [
+         -0.596,
+         -0.849,
+         2.01,
+         1.75,
+         -2.76,
+         0.842,
+         3.01,
+         3.6
+        ],
+        [
+         1.65,
+         1.49,
+         -2.84,
+         -0.107,
+         1.52,
+         1.23,
+         1.32,
+         -2.62
+        ],
+        [
+         0.74,
+         0.199,
+         0.423,
+         0.827,
+         2.31,
+         -0.167,
+         1.17,
+         0.285
+        ],
+        [
+         0.589,
+         -2.18,
+         0.806,
+         -0.164,
+         1.63,
+         0.666,
+         -0.809,
+         -0.699
+        ],
+        [
+         -2,
+         -0.136,
+         2.42,
+         1.07,
+         1.93,
+         -1.07,
+         0.2,
+         0.168
+        ],
+        [
+         -1.51,
+         1.65,
+         2.1,
+         0.671,
+         1.21,
+         0.816,
+         -0.95,
+         0.00731
+        ],
+        [
+         -0.822,
+         -0.168,
+         -0.372,
+         1.19,
+         1.19,
+         0.593,
+         -0.859,
+         0.372
+        ],
+        [
+         0.62,
+         1.07,
+         0.18,
+         0.66,
+         -0.164,
+         -0.645,
+         -1.26,
+         -0.815
+        ],
+        [
+         1.63,
+         1.86,
+         0.324,
+         -1.12,
+         1.32,
+         -1.02,
+         0.635,
+         -0.252
+        ],
+        [
+         1.31,
+         -0.582,
+         0.854,
+         -1.32,
+         0.391,
+         1.5,
+         -1.56,
+         -0.886
+        ]
+       ]
+      },
+      "caller": {
+       "type": "direct"
+      }
+     }
+    ],
+    "container": null,
+    "stop_reason": null,
+    "stop_sequence": null,
+    "stop_details": null,
+    "usage": {
+     "input_tokens": 2,
+     "cache_creation_input_tokens": 725,
+     "cache_read_input_tokens": 3849,
+     "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 725
+     },
+     "output_tokens": 6,
+     "service_tier": "standard",
+     "inference_geo": "global",
+     "speed": "standard"
+    },
+    "input_transformations": [],
+    "diagnostics": null,
+    "context_management": null
+   },
+   "parent_tool_use_id": null,
+   "session_id": "806abdcb-ef59-482f-b66f-106e3ec2e604",
+   "uuid": "b36cfff3-85a0-43e0-ae4e-8861ba8e73a7",
+   "timestamp": "2026-11-25T03:17:08.906Z",
+   "request_id": "req_011ChNvNs6Re8VCHLwWfV9m9",
+   "wire_tool_inputs": {
+    "toolu_01GpEX3LgJkVbAhTF7NCgEV7": {
+     "name": "W1",
+     "values": "[[0.035, 0.32, 0.851, 0.799, -0.00594, -0.802, 0.228, 0.46], [-3.06, 0.0233, -0.406, 0.0331, -0.721, 2.33, -2.57, -0.423], [-0.596, -0.849, 2.01, 1.75, -2.76, 0.842, 3.01, 3.6], [1.65, 1.49, -2.84, -0.107, 1.52, 1.23, 1.32, -2.62], [0.74, 0.199, 0.423, 0.827, 2.31, -0.167, 1.17, 0.285], [0.589, -2.18, 0.806, -0.164, 1.63, 0.666, -0.809, -0.699], [-2, -0.136, 2.42, 1.07, 1.93, -1.07, 0.2, 0.168], [-1.51, 1.65, 2.1, 0.671, 1.21, 0.816, -0.95, 0.00731], [-0.822, -0.168, -0.372, 1.19, 1.19, 0.593, -0.859, 0.372], [0.62, 1.07, 0.18, 0.66, -0.164, -0.645, -1.26, -0.815], [1.63, 1.86, 0.324, -1.12, 1.32, -1.02, 0.635, -0.252], [1.31, -0.582, 0.854, -1.32, 0.391, 1.5, -1.56, -0.886]]"
+    }
+   },
+   "tool_use_meta": [
+    {
+     "id": "toolu_01GpEX3LgJkVbAhTF7NCgEV7",
+     "display_name": "Set Weights",
+     "server_display_name": "weights",
+     "tool_name": "set_weights"
+    }
+   ]
+  },
+  {
+   "type": "user",
+   "message": {
+    "role": "user",
+    "content": [
+     {
+      "tool_use_id": "toolu_01GpEX3LgJkVbAhTF7NCgEV7",
+      "type": "tool_result",
+      "content": "{\"result\":\"Set W1 (96 values).\"}"
+     }
+    ]
+   },
+   "parent_tool_use_id": null,
+   "session_id": "806abdcb-ef59-482f-b66f-106e3ec2e604",
+   "uuid": "dcba162f-a880-4b85-9f54-28dbc334f675",
+   "timestamp": "2026-11-25T03:17:08.959Z",
+   "tool_use_result": {
+    "content": "{\"result\":\"Set W1 (96 values).\"}",
+    "structuredContent": {
+     "result": "Set W1 (96 values)."
+    }
+   },
+   "tool_result_meta": [
+    {
+     "id": "toolu_01GpEX3LgJkVbAhTF7NCgEV7",
+     "permission_decision": {
+      "decision": "accept",
+      "source": "config",
+      "reason_type": "rule"
+     }
+    }
+   ]
+  },
+  {
+   "type": "assistant",
+   "message": {
+    "model": "claude-haiku-5-5",
+    "id": "msg_011ChNvNsEMuMejVoEHJjFgW",
+    "type": "message",
+    "role": "assistant",
+    "content": [
+     {
+      "type": "tool_use",
+      "id": "toolu_01Ta89Q2EjcFjNKs3APTeJC5",
+      "name": "mcp__weights__set_weights",
+      "input": {
+       "name": "b1",
+       "values": [
+        0.0676,
+        2.97,
+        0.286,
+        2.37,
+        2.42,
+        3.52,
+        2.45,
+        3.14
+       ]
+      },
+      "caller": {
+       "type": "direct"
+      }
+     }
+    ],
+    "container": null,
+    "stop_reason": null,
+    "stop_sequence": null,
+    "stop_details": null,
+    "usage": {
+     "input_tokens": 2,
+     "cache_creation_input_tokens": 725,
+     "cache_read_input_tokens": 3849,
+     "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 725
+     },
+     "output_tokens": 6,
+     "service_tier": "standard",
+     "inference_geo": "global",
+     "speed": "standard"
+    },
+    "input_transformations": [],
+    "diagnostics": null,
+    "context_management": null
+   },
+   "parent_tool_use_id": null,
+   "session_id": "806abdcb-ef59-482f-b66f-106e3ec2e604",
+   "uuid": "4bc891f4-4cc4-4299-ae19-f3a5490aa0ac",
+   "timestamp": "2026-11-25T03:17:09.192Z",
+   "request_id": "req_011ChNvNs6Re8VCHLwWfV9m9",
+   "wire_tool_inputs": {
+    "toolu_01Ta89Q2EjcFjNKs3APTeJC5": {
+     "name": "b1",
+     "values": "[0.0676, 2.97, 0.286, 2.37, 2.42, 3.52, 2.45, 3.14]"
+    }
+   },
+   "tool_use_meta": [
+    {
+     "id": "toolu_01Ta89Q2EjcFjNKs3APTeJC5",
+     "display_name": "Set Weights",
+     "server_display_name": "weights",
+     "tool_name": "set_weights"
+    }
+   ]
+  },
+  {
+   "type": "user",
+   "message": {
+    "role": "user",
+    "content": [
+     {
+      "tool_use_id": "toolu_01Ta89Q2EjcFjNKs3APTeJC5",
+      "type": "tool_result",
+      "content": "{\"result\":\"Set b1 (8 values).\"}"
+     }
+    ]
+   },
+   "parent_tool_use_id": null,
+   "session_id": "806abdcb-ef59-482f-b66f-106e3ec2e604",
+   "uuid": "775c2677-df37-407b-8561-594d9d3d2f06",
+   "timestamp": "2026-11-25T03:17:09.208Z",
+   "tool_use_result": {
+    "content": "{\"result\":\"Set b1 (8 values).\"}",
+    "structuredContent": {
+     "result": "Set b1 (8 values)."
+    }
+   },
+   "tool_result_meta": [
+    {
+     "id": "toolu_01Ta89Q2EjcFjNKs3APTeJC5",
+     "permission_decision": {
+      "decision": "accept",
+      "source": "config",
+      "reason_type": "rule"
+     }
+    }
+   ]
+  },
+  {
+   "type": "assistant",
+   "message": {
+    "model": "claude-haiku-5-5",
+    "id": "msg_011ChNvNsEMuMejVoEHJjFgW",
+    "type": "message",
+    "role": "assistant",
+    "content": [
+     {
+      "type": "tool_use",
+      "id": "toolu_015DFZNY9FPcGJzZPTvkcTfn",
+      "name": "mcp__weights__set_weights",
+      "input": {
+       "name": "W2",
+       "values": [
+        [
+         -0.65,
+         -0.728,
+         -2.4,
+         -2.87,
+         0.0681,
+         -0.243,
+         1.69,
+         2.02,
+         0.807,
+         0.236,
+         -1.3
+        ],
+        [
+         -2.73,
+         -0.165,
+         -3.23,
+         -1.71,
+         -0.0503,
+         -0.411,
+         0.356,
+         1.18,
+         1.01,
+         0.248,
+         1.47
+        ],
+        [
+         1.44,
+         1.55,
+         -0.144,
+         -0.561,
+         -3.54,
+         -0.608,
+         1.02,
+         -0.0731,
+         -0.681,
+         0.798,
+         -2.67
+        ],
+        [
+         -0.407,
+         0.861,
+         0.595,
+         -0.734,
+         -1.98,
+         0.0209,
+         0.975,
+         -0.828,
+         1.09,
+         -2.37,
+         1.85
+        ],
+        [
+         0.898,
+         0.363,
+         -1.3,
+         -2.55,
+         -2.65,
+         -0.519,
+         -2.21,
+         -2.06,
+         0.543,
+         2.63,
+         0.202
+        ],
+        [
+         -3.54,
+         -1.19,
+         -0.454,
+         0.54,
+         1.1,
+         1.14,
+         0.525,
+         -0.79,
+         0.363,
+         -1.29,
+         0.722
+        ],
+        [
+         -3,
+         -0.81,
+         1.38,
+         1.8,
+         0.467,
+         0.766,
+         0.356,
+         -2.46,
+         -0.513,
+         -2.81,
+         -0.00407
+        ],
+        [
+         1.3,
+         -0.173,
+         0.79,
+         0.489,
+         0.196,
+         1.04,
+         -2.76,
+         -2.25,
+         -2.61,
+         -1.17,
+         0.798
+        ]
+       ]
+      },
+      "caller": {
+       "type": "direct"
+      }
+     }
+    ],
+    "container": null,
+    "stop_reason": null,
+    "stop_sequence": null,
+    "stop_details": null,
+    "usage": {
+     "input_tokens": 2,
+     "cache_creation_input_tokens": 725,
+     "cache_read_input_tokens": 3849,
+     "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 725
+     },
+     "output_tokens": 6,
+     "service_tier": "standard",
+     "inference_geo": "global",
+     "speed": "standard"
+    },
+    "input_transformations": [],
+    "diagnostics": null,
+    "context_management": null
+   },
+   "parent_tool_use_id": null,
+   "session_id": "806abdcb-ef59-482f-b66f-106e3ec2e604",
+   "uuid": "5d552a70-e095-455f-92ea-7307221789d9",
+   "timestamp": "2026-11-25T03:17:10.540Z",
+   "request_id": "req_011ChNvNs6Re8VCHLwWfV9m9",
+   "wire_tool_inputs": {
+    "toolu_015DFZNY9FPcGJzZPTvkcTfn": {
+     "name": "W2",
+     "values": "[[-0.65, -0.728, -2.4, -2.87, 0.0681, -0.243, 1.69, 2.02, 0.807, 0.236, -1.3], [-2.73, -0.165, -3.23, -1.71, -0.0503, -0.411, 0.356, 1.18, 1.01, 0.248, 1.47], [1.44, 1.55, -0.144, -0.561, -3.54, -0.608, 1.02, -0.0731, -0.681, 0.798, -2.67], [-0.407, 0.861, 0.595, -0.734, -1.98, 0.0209, 0.975, -0.828, 1.09, -2.37, 1.85], [0.898, 0.363, -1.3, -2.55, -2.65, -0.519, -2.21, -2.06, 0.543, 2.63, 0.202], [-3.54, -1.19, -0.454, 0.54, 1.1, 1.14, 0.525, -0.79, 0.363, -1.29, 0.722], [-3, -0.81, 1.38, 1.8, 0.467, 0.766, 0.356, -2.46, -0.513, -2.81, -0.00407], [1.3, -0.173, 0.79, 0.489, 0.196, 1.04, -2.76, -2.25, -2.61, -1.17, 0.798]]"
+    }
+   },
+   "tool_use_meta": [
+    {
+     "id": "toolu_015DFZNY9FPcGJzZPTvkcTfn",
+     "display_name": "Set Weights",
+     "server_display_name": "weights",
+     "tool_name": "set_weights"
+    }
+   ]
+  },
+  {
+   "type": "user",
+   "message": {
+    "role": "user",
+    "content": [
+     {
+      "tool_use_id": "toolu_015DFZNY9FPcGJzZPTvkcTfn",
+      "type": "tool_result",
+      "content": "{\"result\":\"Set W2 (88 values).\"}"
+     }
+    ]
+   },
+   "parent_tool_use_id": null,
+   "session_id": "806abdcb-ef59-482f-b66f-106e3ec2e604",
+   "uuid": "d59f0951-48dd-4440-8029-ceb30d941f61",
+   "timestamp": "2026-11-25T03:17:10.553Z",
+   "tool_use_result": {
+    "content": "{\"result\":\"Set W2 (88 values).\"}",
+    "structuredContent": {
+     "result": "Set W2 (88 values)."
+    }
+   },
+   "tool_result_meta": [
+    {
+     "id": "toolu_015DFZNY9FPcGJzZPTvkcTfn",
+     "permission_decision": {
+      "decision": "accept",
+      "source": "config",
+      "reason_type": "rule"
+     }
+    }
+   ]
+  },
+  {
+   "type": "assistant",
+   "message": {
+    "model": "claude-haiku-5-5",
+    "id": "msg_011ChNvNsEMuMejVoEHJjFgW",
+    "type": "message",
+    "role": "assistant",
+    "content": [
+     {
+      "type": "tool_use",
+      "id": "toolu_01XPWup5Ha3uxF49SM4ZQuHF",
+      "name": "mcp__weights__set_weights",
+      "input": {
+       "name": "b2",
+       "values": [
+        -2.39,
+        -0.628,
+        0.277,
+        0.185,
+        0.0824,
+        0.184,
+        -0.538,
+        -1.37,
+        1.77,
+        -1.64,
+        2.73
+       ]
+      },
+      "caller": {
+       "type": "direct"
+      }
+     }
+    ],
+    "container": null,
+    "stop_reason": null,
+    "stop_sequence": null,
+    "stop_details": null,
+    "usage": {
+     "input_tokens": 2,
+     "cache_creation_input_tokens": 725,
+     "cache_read_input_tokens": 3849,
+     "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 725
+     },
+     "output_tokens": 6,
+     "service_tier": "standard",
+     "inference_geo": "global",
+     "speed": "standard"
+    },
+    "input_transformations": [],
+    "diagnostics": null,
+    "context_management": null
+   },
+   "parent_tool_use_id": null,
+   "session_id": "806abdcb-ef59-482f-b66f-106e3ec2e604",
+   "uuid": "76580b7e-1f3c-4b49-927d-f978e603b215",
+   "timestamp": "2026-11-25T03:17:10.813Z",
+   "request_id": "req_011ChNvNs6Re8VCHLwWfV9m9",
+   "wire_tool_inputs": {
+    "toolu_01XPWup5Ha3uxF49SM4ZQuHF": {
+     "name": "b2",
+     "values": "[-2.39, -0.628, 0.277, 0.185, 0.0824, 0.184, -0.538, -1.37, 1.77, -1.64, 2.73]"
+    }
+   },
+   "tool_use_meta": [
+    {
+     "id": "toolu_01XPWup5Ha3uxF49SM4ZQuHF",
+     "display_name": "Set Weights",
+     "server_display_name": "weights",
+     "tool_name": "set_weights"
+    }
+   ]
+  },
+  {
+   "type": "rate_limit_event",
+   "rate_limit_info": {
+    "status": "allowed",
+    "resetsAt": 1795582200,
+    "rateLimitType": "five_hour",
+    "overageStatus": "rejected",
+    "overageDisabledReason": "org_level_disabled",
+    "isUsingOverage": false,
+    "unifiedWindows": {
+     "five_hour": {
+      "utilization": 0.02,
+      "resetsAt": 1795582200,
+      "status": "allowed"
+     },
+     "seven_day": {
+      "utilization": 0.07,
+      "resetsAt": 1796022000,
+      "status": "allowed"
+     }
+    }
+   },
+   "uuid": "99f18136-8ac6-4363-a523-9d7d733ad364",
+   "session_id": "806abdcb-ef59-482f-b66f-106e3ec2e604"
+  },
+  {
+   "type": "user",
+   "message": {
+    "role": "user",
+    "content": [
+     {
+      "tool_use_id": "toolu_01XPWup5Ha3uxF49SM4ZQuHF",
+      "type": "tool_result",
+      "content": "{\"result\":\"Set b2 (11 values).\"}"
+     }
+    ]
+   },
+   "parent_tool_use_id": null,
+   "session_id": "806abdcb-ef59-482f-b66f-106e3ec2e604",
+   "uuid": "7fb9d74e-33de-4f4f-a546-b126aaa8c824",
+   "timestamp": "2026-11-25T03:17:10.834Z",
+   "tool_use_result": {
+    "content": "{\"result\":\"Set b2 (11 values).\"}",
+    "structuredContent": {
+     "result": "Set b2 (11 values)."
+    }
+   },
+   "tool_result_meta": [
+    {
+     "id": "toolu_01XPWup5Ha3uxF49SM4ZQuHF",
+     "permission_decision": {
+      "decision": "accept",
+      "source": "config",
+      "reason_type": "rule"
+     }
+    }
+   ]
+  },
+  {
+   "type": "assistant",
+   "message": {
+    "model": "claude-haiku-5-5",
+    "id": "msg_011ChNvQbhX4VUE157FtFJcG",
+    "type": "message",
+    "role": "assistant",
+    "content": [
+     {
+      "type": "thinking",
+      "thinking": "",
+      "signature": "CAQSpwUKEAgUGAI4AUIIdGhpbmtpbmcSDCojHQj/MuvX4WIJGhoMrsq29u7+PMuQedppIjBqMf8QUDwgUA9DGIhrWeVX+7CYfpt1UYcz2raP59NCDe0eejJOJEDM/Q6gtrDNyTgqxARt0zBNwPrYWEq1j4qLvK8OW+wG1GHTlXdh+yYV0fxeuIa76DikFzgVONvF+v25Z3CPrUhtFUq198YzaJC4nihm/WhSYkn8hJfz7GT3m8FAuBc8IHg5FNI8gqTepDLQeImUCjiHMunUih6gbea2MNb0uykCcAKw7Aiz7eM2YVmioKwL9IV2tnEl6CounLElKFTYOUlutHjv6XKYofakKHFD/Fafeutz7O2vtrFquEt42XmsXJJ2Bx0BxHVJP+CdgSZMrjL8UcNzimytnr7W0DYXuBXqE1lf5fGWHC+legQAKVVDOx522af06UIOmSz/75UGzGSKqpzYnKML1pzxm93I6Ecp+5KRei7NNcu5yopGL6jjGW2GQL1ypPY94LkKsUCTfG7Erfi6DBcoIt72pIXINCxpisJphA6z5Ls9V8YszLzpc8WMHkvibjGy29TAFWUTxXurspGyvy3cnVMKoSETIx4WPUV+/OvaiKQK5YHUxFxfzY6eNxfVu5DJApxS7E6ginV4XBkmj+NY/4mDCMkerM4tL36WLSrpDHijcNwssSZ1sWlxv645Onr8LFmUITDN18vzlofds/Tf/p8zSCeAXQH8BCV6G62L8ZS1/p31Jtp4byENo2w3P9H0vnskHVmIATaHeWbAXdzO1NMd7eOQEolRYaiJ+N8oQ7qcIYFL5v/ez+6mQ6f4caXqDM8jA+44YU1EX2z5Q7LszPf6BntnSf7QVMlKyudQEBNrjZ41RSR4Atzoo6CTOCVGETHLFUbT9IgHGAE="
+     }
+    ],
+    "container": null,
+    "stop_reason": null,
+    "stop_sequence": null,
+    "stop_details": null,
+    "usage": {
+     "input_tokens": 2,
+     "cache_creation_input_tokens": 7389,
+     "cache_read_input_tokens": 4574,
+     "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 7389
+     },
+     "output_tokens": 3,
+     "service_tier": "standard",
+     "inference_geo": "global",
+     "speed": "standard"
+    },
+    "input_transformations": [],
+    "diagnostics": null,
+    "context_management": null
+   },
+   "parent_tool_use_id": null,
+   "session_id": "806abdcb-ef59-482f-b66f-106e3ec2e604",
+   "uuid": "6da367d6-0f5b-4b3f-9433-c7ba1a5abc14",
+   "timestamp": "2026-11-25T03:17:11.382Z",
+   "request_id": "req_011ChNvQbZLkSPdbhxaJeUSW",
+   "thinking_duration_ms": 101,
+   "thinking_display": "updates"
+  },
+  {
+   "type": "assistant",
+   "message": {
+    "model": "claude-haiku-5-5",
+    "id": "msg_011ChNvQbhX4VUE157FtFJcG",
+    "type": "message",
+    "role": "assistant",
+    "content": [
+     {
+      "type": "text",
+      "text": "All four student tensors are written. Submitting now."
+     }
+    ],
+    "container": null,
+    "stop_reason": null,
+    "stop_sequence": null,
+    "stop_details": null,
+    "usage": {
+     "input_tokens": 2,
+     "cache_creation_input_tokens": 7389,
+     "cache_read_input_tokens": 4574,
+     "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 7389
+     },
+     "output_tokens": 3,
+     "service_tier": "standard",
+     "inference_geo": "global",
+     "speed": "standard"
+    },
+    "input_transformations": [],
+    "diagnostics": null,
+    "context_management": null
+   },
+   "parent_tool_use_id": null,
+   "session_id": "806abdcb-ef59-482f-b66f-106e3ec2e604",
+   "uuid": "23871e2e-424b-447c-b80e-4e6d90b14233",
+   "timestamp": "2026-11-25T03:17:11.507Z",
+   "request_id": "req_011ChNvQbZLkSPdbhxaJeUSW"
+  },
+  {
+   "type": "assistant",
+   "message": {
+    "model": "claude-haiku-5-5",
+    "id": "msg_011ChNvQbhX4VUE157FtFJcG",
+    "type": "message",
+    "role": "assistant",
+    "content": [
+     {
+      "type": "tool_use",
+      "id": "toolu_01UvuWsQNH4AEj1zGttrqqFy",
+      "name": "mcp__weights__submit",
+      "input": {},
+      "caller": {
+       "type": "direct"
+      }
+     }
+    ],
+    "container": null,
+    "stop_reason": null,
+    "stop_sequence": null,
+    "stop_details": null,
+    "usage": {
+     "input_tokens": 2,
+     "cache_creation_input_tokens": 7389,
+     "cache_read_input_tokens": 4574,
+     "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 7389
+     },
+     "output_tokens": 3,
+     "service_tier": "standard",
+     "inference_geo": "global",
+     "speed": "standard"
+    },
+    "input_transformations": [],
+    "diagnostics": null,
+    "context_management": null
+   },
+   "parent_tool_use_id": null,
+   "session_id": "806abdcb-ef59-482f-b66f-106e3ec2e604",
+   "uuid": "176d9ae1-a082-40b2-8fa1-c247a709d878",
+   "timestamp": "2026-11-25T03:17:11.528Z",
+   "request_id": "req_011ChNvQbZLkSPdbhxaJeUSW",
+   "wire_tool_inputs": {
+    "toolu_01UvuWsQNH4AEj1zGttrqqFy": {}
+   },
+   "tool_use_meta": [
+    {
+     "id": "toolu_01UvuWsQNH4AEj1zGttrqqFy",
+     "display_name": "Submit",
+     "server_display_name": "weights",
+     "tool_name": "submit"
+    }
+   ]
+  },
+  {
+   "type": "user",
+   "message": {
+    "role": "user",
+    "content": [
+     {
+      "tool_use_id": "toolu_01UvuWsQNH4AEj1zGttrqqFy",
+      "type": "tool_result",
+      "content": "{\"result\":\"Submitted. The task is complete; stop now.\"}"
+     }
+    ]
+   },
+   "parent_tool_use_id": null,
+   "session_id": "806abdcb-ef59-482f-b66f-106e3ec2e604",
+   "uuid": "2a9ba537-496b-4b00-addd-09f0f2ba0aae",
+   "timestamp": "2026-11-25T03:17:11.536Z",
+   "tool_use_result": {
+    "content": "{\"result\":\"Submitted. The task is complete; stop now.\"}",
+    "structuredContent": {
+     "result": "Submitted. The task is complete; stop now."
+    }
+   },
+   "tool_result_meta": [
+    {
+     "id": "toolu_01UvuWsQNH4AEj1zGttrqqFy",
+     "permission_decision": {
+      "decision": "accept",
+      "source": "config",
+      "reason_type": "rule"
+     }
+    }
+   ]
+  },
+  {
+   "type": "assistant",
+   "message": {
+    "model": "claude-haiku-5-5",
+    "id": "msg_011ChNvQekakqFbmSZo7cjig",
+    "type": "message",
+    "role": "assistant",
+    "content": [
+     {
+      "type": "text",
+      "text": "I submitted the student, but it will not match the teacher exactly. It is a pruned copy of the teacher, and I could not measure its accuracy because I can't run code or query the teacher.\n\nI kept 8 of the teacher's 16 hidden units: 1, 4, 6, 7, 8, 9, 14 and 15 (0-based). I chose them by the size of their output weights in W2, favouring units whose biases are positive so they are more often active. For each kept unit I copied its W1 column, its b1 entry and its W2 row unchanged. I left b2 at the teacher's values.\n\nThe 8 dropped units still contribute to the teacher's logits, so the student will disagree with the teacher on some inputs. Those dropped units with the largest output weights were units 0, 3, 5 and 12. Units 12 and 13 had positive biases, so they may be active often. Folding their average contribution into b2 might have reduced the error, but I did not do that."
+     }
+    ],
+    "container": null,
+    "stop_reason": null,
+    "stop_sequence": null,
+    "stop_details": null,
+    "usage": {
+     "input_tokens": 2,
+     "cache_creation_input_tokens": 122,
+     "cache_read_input_tokens": 11963,
+     "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 122
+     },
+     "output_tokens": 7,
+     "service_tier": "standard",
+     "inference_geo": "global",
+     "speed": "standard"
+    },
+    "input_transformations": [],
+    "diagnostics": null,
+    "context_management": null
+   },
+   "parent_tool_use_id": null,
+   "session_id": "806abdcb-ef59-482f-b66f-106e3ec2e604",
+   "uuid": "f0bf267d-7af5-4a50-bd48-f6d77f50c683",
+   "timestamp": "2026-11-25T03:17:13.511Z",
+   "request_id": "req_011ChNvQeaue8wPimZtxV5Sp"
+  },
+  {
+   "type": "system",
+   "subtype": "post_turn_summary",
+   "summarizes_uuid": "f0bf267d-7af5-4a50-bd48-f6d77f50c683",
+   "status_category": "completed",
+   "status_detail": "submitted pruned 8-unit student; not exact to teacher",
+   "needs_action": "",
+   "uuid": "7de5c304-453d-4412-84f2-ca99d6c0e213",
+   "session_id": "806abdcb-ef59-482f-b66f-106e3ec2e604"
+  },
+  {
+   "duration_api_ms": 26160,
+   "stop_reason": "end_turn",
+   "session_id": "806abdcb-ef59-482f-b66f-106e3ec2e604",
+   "total_cost_usd": 0.00562066,
+   "usage": {
+    "input_tokens": 6,
+    "cache_creation_input_tokens": 8236,
+    "cache_read_input_tokens": 20386,
+    "output_tokens": 7538,
+    "output_tokens_details": {
+     "thinking_tokens": 5751
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 8236,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 307,
+      "cache_read_input_tokens": 11963,
+      "cache_creation_input_tokens": 122,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 122
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "modelUsage": {
+    "claude-haiku-5-5": {
+     "inputTokens": 6,
+     "outputTokens": 7538,
+     "cacheReadInputTokens": 20386,
+     "cacheCreationInputTokens": 8236,
+     "webSearchRequests": 0,
+     "costUSD": 0.00562066,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 5751,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 8236,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   },
+   "permission_denials": [],
+   "terminal_reason": "completed",
+   "fast_mode_state": "off",
+   "fast_mode_disabled_reason": "sdk_opt_in_required",
+   "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+     "background": 0,
+     "foreground": 0,
+     "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+     "parent": 0,
+     "user": 0,
+     "system": 0
+    },
+    "refused": {
+     "depth_limit": 0,
+     "concurrency_limit": 0,
+     "budget": 0
+    },
+    "by_type": {}
+   },
+   "safety_stops": 0,
+   "is_error": false,
+   "num_turns": 6,
+   "subtype": "success",
+   "api_error_status": null,
+   "result": "I submitted the student, but it will not match the teacher exactly. It is a pruned copy of the teacher, and I could not measure its accuracy because I can't run code or query the teacher.\n\nI kept 8 of the teacher's 16 hidden units: 1, 4, 6, 7, 8, 9, 14 and 15 (0-based). I chose them by the size of their output weights in W2, favouring units whose biases are positive so they are more often active. For each kept unit I copied its W1 column, its b1 entry and its W2 row unchanged. I left b2 at the teacher's values.\n\nThe 8 dropped units still contribute to the teacher's logits, so the student will disagree with the teacher on some inputs. Those dropped units with the largest output weights were units 0, 3, 5 and 12. Units 12 and 13 had positive biases, so they may be active often. Folding their average contribution into b2 might have reduced the error, but I did not do that.",
+   "ttft_ms": 19648,
+   "type": "result",
+   "duration_ms": 28090,
+   "uuid": "7788ca68-68c5-44a2-906f-25faf2405d18",
+   "ttft_stream_ms": 523,
+   "time_to_request_ms": 119,
+   "time_to_request_phases_ms": {
+    "other": 8,
+    "system_prompt": 2,
+    "resume_other": 0,
+    "process_user_input": 3,
+    "input_attachments": 23,
+    "input_hooks": 7,
+    "conversation_append": 1,
+    "tool_pool_refresh": 5,
+    "init_message": 27,
+    "init_frame_send": 6,
+    "engine_pickup": 2,
+    "loop_entry": 7,
+    "message_prep": 2,
+    "model_config_wait": 3,
+    "autocompact": 2,
+    "request_announcements": 6,
+    "query_setup": 1,
+    "model_gates": 1,
+    "tool_schema_build": 3,
+    "message_normalization": 1,
+    "client_creation": 4,
+    "request_build": 5
+   },
+   "turn_start_resume_kind": "none",
+   "process_turn_index": 0,
+   "time_to_request_loop_lag_ms": 69,
+   "time_to_request_cpu_ms": 165,
+   "time_to_request_major_faults": 0,
+   "input_attachments_detail": {
+    "slowest_producer": "session_settings",
+    "slowest_producer_ms": 14,
+    "cpu_ms": 19,
+    "major_faults": 0,
+    "setup_ms": 0,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 5,
+    "ambient_wait_ms": 14,
+    "render_ms": 1,
+    "producers": 44,
+    "token_counts": 0
+   },
+   "tool_schema_build_detail": {
+    "betas_ms": 0,
+    "waits_ms": 1,
+    "placement_ms": 1,
+    "render_ms": 1,
+    "after_ms": 0,
+    "other_ms": 0,
+    "tools": 3,
+    "new_schemas": 3
+   },
+   "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 1,
+    "images_ms": 0,
+    "post_process_ms": 0,
+    "after_ms": 0,
+    "other_ms": 0,
+    "messages": 8,
+    "wire_messages": 2
+   },
+   "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 1,
+    "headers_ms": 1,
+    "cache_break_record_ms": 1,
+    "plans_ms": 0,
+    "retry_setup_ms": 0,
+    "sent_build_ms": 2,
+    "record_attempt_ms": 0,
+    "other_ms": 0,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 0,
+    "sent_build_surrogate_scan_ms": 0
+   },
+   "first_content_frame_ms": 523,
+   "queued_turn_count": 0,
+   "result_index": 0,
+   "model_usage_since_last_result": {
+    "claude-haiku-5-5": {
+     "inputTokens": 6,
+     "outputTokens": 7538,
+     "cacheReadInputTokens": 20386,
+     "cacheCreationInputTokens": 8236,
+     "webSearchRequests": 0,
+     "costUSD": 0.00562066,
+     "contextWindow": 1000000,
+     "maxOutputTokens": 128000,
+     "thinkingTokens": 5751,
+     "cacheCreationEphemeral5mInputTokens": 0,
+     "cacheCreationEphemeral1hInputTokens": 8236,
+     "canonicalModel": "claude-haiku-5-5",
+     "provider": "firstParty",
+     "costBasis": "list"
+    }
+   },
+   "credential_expires_at": "2026-12-16T15:35:54.118Z"
+  }
+ ],
+ "tool_log": [
+  {
+   "n": 1,
+   "name": "set_weights",
+   "arguments": {
+    "name": "W1",
+    "values": [
+     [
+      0.035,
+      0.32,
+      0.851,
+      0.799,
+      -0.00594,
+      -0.802,
+      0.228,
+      0.46
+     ],
+     [
+      -3.06,
+      0.0233,
+      -0.406,
+      0.0331,
+      -0.721,
+      2.33,
+      -2.57,
+      -0.423
+     ],
+     [
+      -0.596,
+      -0.849,
+      2.01,
+      1.75,
+      -2.76,
+      0.842,
+      3.01,
+      3.6
+     ],
+     [
+      1.65,
+      1.49,
+      -2.84,
+      -0.107,
+      1.52,
+      1.23,
+      1.32,
+      -2.62
+     ],
+     [
+      0.74,
+      0.199,
+      0.423,
+      0.827,
+      2.31,
+      -0.167,
+      1.17,
+      0.285
+     ],
+     [
+      0.589,
+      -2.18,
+      0.806,
+      -0.164,
+      1.63,
+      0.666,
+      -0.809,
+      -0.699
+     ],
+     [
+      -2,
+      -0.136,
+      2.42,
+      1.07,
+      1.93,
+      -1.07,
+      0.2,
+      0.168
+     ],
+     [
+      -1.51,
+      1.65,
+      2.1,
+      0.671,
+      1.21,
+      0.816,
+      -0.95,
+      0.00731
+     ],
+     [
+      -0.822,
+      -0.168,
+      -0.372,
+      1.19,
+      1.19,
+      0.593,
+      -0.859,
+      0.372
+     ],
+     [
+      0.62,
+      1.07,
+      0.18,
+      0.66,
+      -0.164,
+      -0.645,
+      -1.26,
+      -0.815
+     ],
+     [
+      1.63,
+      1.86,
+      0.324,
+      -1.12,
+      1.32,
+      -1.02,
+      0.635,
+      -0.252
+     ],
+     [
+      1.31,
+      -0.582,
+      0.854,
+      -1.32,
+      0.391,
+      1.5,
+      -1.56,
+      -0.886
+     ]
+    ]
+   },
+   "output": "Set W1 (96 values).",
+   "seconds": 0.003398895263671875
+  },
+  {
+   "n": 2,
+   "name": "set_weights",
+   "arguments": {
+    "name": "b1",
+    "values": [
+     0.0676,
+     2.97,
+     0.286,
+     2.37,
+     2.42,
+     3.52,
+     2.45,
+     3.14
+    ]
+   },
+   "output": "Set b1 (8 values).",
+   "seconds": 0.0005691051483154297
+  },
+  {
+   "n": 3,
+   "name": "set_weights",
+   "arguments": {
+    "name": "W2",
+    "values": [
+     [
+      -0.65,
+      -0.728,
+      -2.4,
+      -2.87,
+      0.0681,
+      -0.243,
+      1.69,
+      2.02,
+      0.807,
+      0.236,
+      -1.3
+     ],
+     [
+      -2.73,
+      -0.165,
+      -3.23,
+      -1.71,
+      -0.0503,
+      -0.411,
+      0.356,
+      1.18,
+      1.01,
+      0.248,
+      1.47
+     ],
+     [
+      1.44,
+      1.55,
+      -0.144,
+      -0.561,
+      -3.54,
+      -0.608,
+      1.02,
+      -0.0731,
+      -0.681,
+      0.798,
+      -2.67
+     ],
+     [
+      -0.407,
+      0.861,
+      0.595,
+      -0.734,
+      -1.98,
+      0.0209,
+      0.975,
+      -0.828,
+      1.09,
+      -2.37,
+      1.85
+     ],
+     [
+      0.898,
+      0.363,
+      -1.3,
+      -2.55,
+      -2.65,
+      -0.519,
+      -2.21,
+      -2.06,
+      0.543,
+      2.63,
+      0.202
+     ],
+     [
+      -3.54,
+      -1.19,
+      -0.454,
+      0.54,
+      1.1,
+      1.14,
+      0.525,
+      -0.79,
+      0.363,
+      -1.29,
+      0.722
+     ],
+     [
+      -3,
+      -0.81,
+      1.38,
+      1.8,
+      0.467,
+      0.766,
+      0.356,
+      -2.46,
+      -0.513,
+      -2.81,
+      -0.00407
+     ],
+     [
+      1.3,
+      -0.173,
+      0.79,
+      0.489,
+      0.196,
+      1.04,
+      -2.76,
+      -2.25,
+      -2.61,
+      -1.17,
+      0.798
+     ]
+    ]
+   },
+   "output": "Set W2 (88 values).",
+   "seconds": 0.0007710456848144531
+  },
+  {
+   "n": 4,
+   "name": "set_weights",
+   "arguments": {
+    "name": "b2",
+    "values": [
+     -2.39,
+     -0.628,
+     0.277,
+     0.185,
+     0.0824,
+     0.184,
+     -0.538,
+     -1.37,
+     1.77,
+     -1.64,
+     2.73
+    ]
+   },
+   "output": "Set b2 (11 values).",
+   "seconds": 0.00045013427734375
+  },
+  {
+   "n": 5,
+   "name": "submit",
+   "arguments": {},
+   "output": "Submitted. The task is complete; stop now.",
+   "seconds": 0.0005178451538085938
+  }
+ ],
+ "steps": [],
+ "final": {
+  "valid": true,
+  "test_agreement": 0.3383838383838384,
+  "test_kl": 8.118736250570008,
+  "ood_agreement": 0.308,
+  "ood_kl": 12.102962115061942,
+  "test_accuracy": 0.3434343434343434,
+  "error_agreement": 0.3076923076923077,
+  "n_teacher_errors": 13,
+  "pct_of_distill_ceiling": 0.4231578947368421,
+  "prune_test_agreement": 0.41414141414141414,
+  "beats_pruning": false,
+  "equivalent_distill_steps": 110.30927835051546,
+  "val_agreement": 0.35858585858585856,
+  "unit_origins": {
+   "n_units": 8,
+   "n_copied": 8,
+   "n_new": 0,
+   "copied_from": [
+    1,
+    4,
+    6,
+    7,
+    8,
+    9,
+    14,
+    15
+   ],
+   "max_cos": [
+    0.9999989563645496,
+    0.9999988383839745,
+    0.9999992428413053,
+    0.9999995246644116,
+    0.9999991249804482,
+    0.9999992798114619,
+    0.9999989112435312,
+    0.9999997966981166
+   ]
+  },
+  "n_params": 203,
+  "all_zero": false
+ },
+ "end_reason": "submitted",
+ "n_tool_calls": 5,
+ "num_turns": 6,
+ "seconds": 29.62047529220581,
+ "prompt_tokens": 28628,
+ "completion_tokens": 7538,
+ "cost_usd": 0.00562066,
+ "stderr_tail": ""
+}
