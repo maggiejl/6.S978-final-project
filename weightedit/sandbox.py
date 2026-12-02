@@ -1,7 +1,7 @@
-"""Where model-written code runs for the "scripts" and "everything" tiers.
+"""Where model-written code runs for the "scripts", "scripts_data" and "everything" tiers.
 
 docker (default): one long-lived container per episode, workspace mounted at /work, 4 GB RAM, 2 CPUs.
-  "scripts" runs with --network none; "everything" has network access (for pip install).
+  "scripts" and "scripts_data" run with --network none; "everything" has network access (for pip install).
 local: runs commands directly on this machine in the workspace folder. Only for the mock model in
   smoke tests; never point it at a real model.
 """

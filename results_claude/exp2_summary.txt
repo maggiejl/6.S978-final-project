@@ -1,32 +1,85 @@
-36 runs
+48 runs
 
-## Baselines (test agreement with teacher)
-arch | teacher params | student params | teacher acc | magnitude pruning | distill@3000
-h8 | 203 | 107 | 0.803 | 0.237 | 0.700
-h16 | 395 | 203 | 0.934 | 0.414 | 0.800
-h32 | 779 | 395 | 0.934 | 0.525 | 0.919
-h64 | 1547 | 779 | 0.929 | 0.662 | 0.929
+## Baselines and non-LLM references (test agreement with teacher)
+All references start from the rounded teacher the LLM sees (weightedit/references.py).
+arch | teacher params | student params | teacher acc | rounded teacher | magnitude pruning | neuron merging | prune + bias fix | prune + LS refit, N(0,1) | prune + LS refit, train data | greedy + LS refit, N(0,1) | greedy + LS refit, train data | distill from pruned | distill ref (3000 steps, fresh init)
+h8 | 203 | 107 | 0.803 | 0.995 | 0.237 | 0.222 | 0.354 | 0.389 | 0.515 | 0.520 | 0.515 | 0.746 | 0.700
+h16 | 395 | 203 | 0.934 | 1.000 | 0.414 | 0.389 | 0.444 | 0.646 | 0.778 | 0.636 | 0.813 | 0.867 | 0.800
+h32 | 779 | 395 | 0.934 | 1.000 | 0.525 | 0.631 | 0.545 | 0.778 | 0.874 | 0.813 | 0.843 | 0.943 | 0.919
+h64 | 1547 | 779 | 0.929 | 1.000 | 0.662 | 0.763 | 0.722 | 0.939 | 0.960 | 0.929 | 0.960 | 0.978 | 0.929
 
 ## Exp 1: model x teacher width (edit tools only)
-model | arch | n | usable | left all-zero | test_agree | % distill ceiling | ood_agree | err_agree | copied units | tool calls | cost $
-claude-haiku-5.5 | h16 | 3 | 3/3 | 0/3 | 0.429 ± 0.036 | 0.537 ± 0.045 | 0.400 ± 0.027 | 0.333 ± 0.073 | 8.000 ± 0.000 | 5.000 ± 0.000 | 0.05
-claude-sonnet-5.5 | h16 | 3 | 3/3 | 0/3 | 0.490 ± 0.057 | 0.613 ± 0.072 | 0.442 ± 0.011 | 0.436 ± 0.036 | 8.000 ± 0.000 | 5.000 ± 0.000 | 0.36
-claude-opus-5.5 | h16 | 3 | 3/3 | 0/3 | 0.480 ± 0.000 | 0.600 ± 0.000 | 0.438 ± 0.000 | 0.231 ± 0.000 | 8.000 ± 0.000 | 6.000 ± 0.000 | 1.09
-claude-fable-5.2 | h16 | 3 | 3/3 | 0/3 | 0.625 ± 0.017 | 0.781 ± 0.021 | 0.545 ± 0.012 | 0.231 ± 0.000 | 8.000 ± 0.000 | 5.000 ± 0.000 | 10.66
+model | arch | usable | test_agree | 95% CI | test_kl | best of 3 (by val) | % distill ref | ood_agree | err_agree | copied units | tool calls | output tokens (mean per run) | cost $ (total over runs)
+claude-haiku-5.5 | h16 | 3/3 | 0.429 ± 0.036 | [0.354, 0.498] | 3.925 ± 0.345 | 0.480 | 0.537 ± 0.045 | 0.400 ± 0.027 | 0.333 ± 0.073 | 8.000 ± 0.000 | 5.000 ± 0.000 | 23548 | 0.05
+claude-sonnet-5.5 | h16 | 3/3 | 0.490 ± 0.057 | [0.399, 0.578] | 3.316 ± 0.584 | 0.571 | 0.613 ± 0.072 | 0.442 ± 0.011 | 0.436 ± 0.036 | 8.000 ± 0.000 | 5.000 ± 0.000 | 7903 | 0.36
+claude-opus-5.5 | h16 | 3/3 | 0.480 ± 0.000 | [0.414, 0.551] | 3.435 ± 0.000 | 0.480 | 0.600 ± 0.000 | 0.438 ± 0.000 | 0.231 ± 0.000 | 8.000 ± 0.000 | 6.000 ± 0.000 | 12234 | 1.09
+claude-fable-5.2 | h16 | 3/3 | 0.625 ± 0.017 | [0.556, 0.690] | 1.610 ± 0.079 | 0.631 | 0.781 ± 0.021 | 0.545 ± 0.012 | 0.231 ± 0.000 | 8.000 ± 0.000 | 5.000 ± 0.000 | 62677 | 10.66
 
 ## Exp 2: model x harness tier (h16)
-model | harness | n | usable | left all-zero | test_agree | % distill ceiling | ood_agree | err_agree | copied units | tool calls | cost $
-claude-haiku-5.5 | edit_only | 3 | 3/3 | 0/3 | 0.429 ± 0.036 | 0.537 ± 0.045 | 0.400 ± 0.027 | 0.333 ± 0.073 | 8.000 ± 0.000 | 5.000 ± 0.000 | 0.05
-claude-haiku-5.5 | scripts | 3 | 3/3 | 0/3 | 0.715 ± 0.005 | 0.895 ± 0.006 | 0.661 ± 0.008 | 0.513 ± 0.036 | 0.000 ± 0.000 | 12.000 ± 0.816 | 0.04
-claude-haiku-5.5 | everything | 3 | 3/3 | 0/3 | 0.795 ± 0.009 | 0.994 ± 0.011 | 0.581 ± 0.017 | 0.487 ± 0.096 | 0.333 ± 0.471 | 13.000 ± 2.944 | 0.05
-claude-sonnet-5.5 | edit_only | 3 | 3/3 | 0/3 | 0.490 ± 0.057 | 0.613 ± 0.072 | 0.442 ± 0.011 | 0.436 ± 0.036 | 8.000 ± 0.000 | 5.000 ± 0.000 | 0.36
-claude-sonnet-5.5 | scripts | 3 | 3/3 | 0/3 | 0.734 ± 0.016 | 0.918 ± 0.020 | 0.626 ± 0.020 | 0.436 ± 0.036 | 0.000 ± 0.000 | 6.333 ± 1.886 | 0.24
-claude-sonnet-5.5 | everything | 3 | 3/3 | 0/3 | 0.828 ± 0.037 | 1.036 ± 0.046 | 0.560 ± 0.049 | 0.410 ± 0.036 | 0.000 ± 0.000 | 7.000 ± 0.816 | 0.20
-claude-opus-5.5 | edit_only | 3 | 3/3 | 0/3 | 0.480 ± 0.000 | 0.600 ± 0.000 | 0.438 ± 0.000 | 0.231 ± 0.000 | 8.000 ± 0.000 | 6.000 ± 0.000 | 1.09
-claude-opus-5.5 | scripts | 3 | 3/3 | 0/3 | 0.732 ± 0.025 | 0.916 ± 0.031 | 0.653 ± 0.006 | 0.487 ± 0.096 | 0.000 ± 0.000 | 8.667 ± 1.886 | 0.60
-claude-opus-5.5 | everything | 3 | 3/3 | 0/3 | 0.884 ± 0.015 | 1.105 ± 0.019 | 0.517 ± 0.040 | 0.410 ± 0.073 | 0.000 ± 0.000 | 10.333 ± 1.700 | 0.59
-claude-fable-5.2 | edit_only | 3 | 3/3 | 0/3 | 0.625 ± 0.017 | 0.781 ± 0.021 | 0.545 ± 0.012 | 0.231 ± 0.000 | 8.000 ± 0.000 | 5.000 ± 0.000 | 10.66
-claude-fable-5.2 | scripts | 3 | 3/3 | 0/3 | 0.719 ± 0.026 | 0.899 ± 0.033 | 0.665 ± 0.002 | 0.513 ± 0.036 | 0.000 ± 0.000 | 7.333 ± 1.247 | 1.65
-claude-fable-5.2 | everything | 3 | 3/3 | 0/3 | 0.825 ± 0.017 | 1.032 ± 0.021 | 0.631 ± 0.017 | 0.513 ± 0.036 | 0.000 ± 0.000 | 9.667 ± 1.700 | 1.83
+model | harness | usable | test_agree | 95% CI | test_kl | best of 3 (by val) | % distill ref | ood_agree | err_agree | copied units | tool calls | output tokens (mean per run) | cost $ (total over runs)
+claude-haiku-5.5 | edit_only | 3/3 | 0.429 ± 0.036 | [0.354, 0.498] | 3.925 ± 0.345 | 0.480 | 0.537 ± 0.045 | 0.400 ± 0.027 | 0.333 ± 0.073 | 8.000 ± 0.000 | 5.000 ± 0.000 | 23548 | 0.05
+claude-haiku-5.5 | scripts | 3/3 | 0.715 ± 0.005 | [0.657, 0.773] | 0.637 ± 0.056 | 0.712 | 0.895 ± 0.006 | 0.661 ± 0.008 | 0.513 ± 0.036 | 0.333 ± 0.471 | 12.000 ± 0.816 | 15578 | 0.04
+claude-haiku-5.5 | scripts_data | 3/3 | 0.827 ± 0.037 | [0.764, 0.887] | 0.481 ± 0.186 | 0.879 | 1.034 ± 0.046 | 0.589 ± 0.028 | 0.513 ± 0.036 | 0.000 ± 0.000 | 11.000 ± 2.160 | 22729 | 0.06
+claude-haiku-5.5 | everything | 3/3 | 0.795 ± 0.009 | [0.744, 0.843] | 0.644 ± 0.056 | 0.803 | 0.994 ± 0.011 | 0.581 ± 0.017 | 0.487 ± 0.096 | 0.333 ± 0.471 | 13.000 ± 2.944 | 16962 | 0.05
+claude-sonnet-5.5 | edit_only | 3/3 | 0.490 ± 0.057 | [0.399, 0.578] | 3.316 ± 0.584 | 0.571 | 0.613 ± 0.072 | 0.442 ± 0.011 | 0.436 ± 0.036 | 8.000 ± 0.000 | 5.000 ± 0.000 | 7903 | 0.36
+claude-sonnet-5.5 | scripts | 3/3 | 0.734 ± 0.016 | [0.673, 0.790] | 0.647 ± 0.112 | 0.712 | 0.918 ± 0.020 | 0.626 ± 0.020 | 0.436 ± 0.036 | 1.000 ± 0.816 | 6.333 ± 1.886 | 4826 | 0.24
+claude-sonnet-5.5 | scripts_data | 3/3 | 0.842 ± 0.023 | [0.790, 0.894] | 0.319 ± 0.033 | 0.874 | 1.053 ± 0.028 | 0.605 ± 0.002 | 0.462 ± 0.063 | 0.333 ± 0.471 | 3.333 ± 0.471 | 3158 | 0.16
+claude-sonnet-5.5 | everything | 3/3 | 0.828 ± 0.037 | [0.763, 0.884] | 0.426 ± 0.190 | 0.843 | 1.036 ± 0.046 | 0.560 ± 0.049 | 0.410 ± 0.036 | 0.333 ± 0.471 | 7.000 ± 0.816 | 3209 | 0.20
+claude-opus-5.5 | edit_only | 3/3 | 0.480 ± 0.000 | [0.414, 0.551] | 3.435 ± 0.000 | 0.480 | 0.600 ± 0.000 | 0.438 ± 0.000 | 0.231 ± 0.000 | 8.000 ± 0.000 | 6.000 ± 0.000 | 12234 | 1.09
+claude-opus-5.5 | scripts | 3/3 | 0.732 ± 0.025 | [0.667, 0.795] | 1.123 ± 0.485 | 0.747 | 0.916 ± 0.031 | 0.653 ± 0.006 | 0.487 ± 0.096 | 0.000 ± 0.000 | 8.667 ± 1.886 | 5972 | 0.60
+claude-opus-5.5 | scripts_data | 3/3 | 0.884 ± 0.011 | [0.842, 0.924] | 0.708 ± 0.172 | 0.899 | 1.105 ± 0.014 | 0.577 ± 0.059 | 0.462 ± 0.063 | 0.000 ± 0.000 | 14.333 ± 0.943 | 7971 | 0.85
+claude-opus-5.5 | everything | 3/3 | 0.884 ± 0.015 | [0.842, 0.924] | 0.424 ± 0.126 | 0.879 | 1.105 ± 0.019 | 0.517 ± 0.040 | 0.410 ± 0.073 | 0.000 ± 0.000 | 10.333 ± 1.700 | 5007 | 0.59
+claude-fable-5.2 | edit_only | 3/3 | 0.625 ± 0.017 | [0.556, 0.690] | 1.610 ± 0.079 | 0.631 | 0.781 ± 0.021 | 0.545 ± 0.012 | 0.231 ± 0.000 | 8.000 ± 0.000 | 5.000 ± 0.000 | 62677 | 10.66
+claude-fable-5.2 | scripts | 3/3 | 0.719 ± 0.026 | [0.653, 0.783] | 0.626 ± 0.090 | 0.737 | 0.899 ± 0.033 | 0.665 ± 0.002 | 0.513 ± 0.036 | 0.333 ± 0.471 | 7.333 ± 1.247 | 8719 | 1.65
+claude-fable-5.2 | scripts_data | 3/3 | 0.867 ± 0.014 | [0.818, 0.912] | 0.284 ± 0.034 | 0.869 | 1.084 ± 0.018 | 0.610 ± 0.008 | 0.462 ± 0.063 | 0.000 ± 0.000 | 11.333 ± 1.700 | 15586 | 2.98
+claude-fable-5.2 | everything | 3/3 | 0.825 ± 0.017 | [0.774, 0.875] | 0.362 ± 0.050 | 0.843 | 1.032 ± 0.021 | 0.631 ± 0.017 | 0.513 ± 0.036 | 0.000 ± 0.000 | 9.667 ± 1.700 | 8269 | 1.83
+
+## Exp 1 on all 990 real inputs (edit-only agents see no data, so every input is unseen)
+model | arch | n | agreement (mean ± std over runs) | 95% CI (runs and inputs)
+claude-haiku-5.5 | h16 | 3 | 0.443 ± 0.046 | [0.390, 0.505]
+claude-sonnet-5.5 | h16 | 3 | 0.524 ± 0.030 | [0.478, 0.568]
+claude-opus-5.5 | h16 | 3 | 0.509 ± 0.000 | [0.479, 0.540]
+claude-fable-5.2 | h16 | 3 | 0.643 ± 0.010 | [0.612, 0.674]
+
+## Exp 1 paired differences between adjacent models (all 990 inputs)
+comparison | n runs (a/b) | difference in agreement [95% paired CI]  (* = CI excludes 0)
+h16: claude-sonnet-5.5 - claude-haiku-5.5 | 3/3 | +0.080 [+0.010, +0.147] *
+h16: claude-opus-5.5 - claude-sonnet-5.5 | 3/3 | -0.014 [-0.059, +0.031]
+h16: claude-fable-5.2 - claude-opus-5.5 | 3/3 | +0.134 [+0.105, +0.162] *
+
+## Exp 2 paired differences (h16 test set)
+comparison | n runs (a/b) | difference in agreement [95% paired CI]  (* = CI excludes 0)
+claude-haiku-5.5: scripts - edit_only | 3/3 | +0.286 [+0.187, +0.382] *
+claude-haiku-5.5: scripts_data - edit_only | 3/3 | +0.397 [+0.295, +0.495] *
+claude-haiku-5.5: everything - edit_only | 3/3 | +0.365 [+0.271, +0.456] *
+claude-sonnet-5.5: scripts - edit_only | 3/3 | +0.244 [+0.138, +0.343] *
+claude-sonnet-5.5: scripts_data - edit_only | 3/3 | +0.352 [+0.242, +0.451] *
+claude-sonnet-5.5: everything - edit_only | 3/3 | +0.338 [+0.229, +0.443] *
+claude-opus-5.5: scripts - edit_only | 3/3 | +0.253 [+0.160, +0.348] *
+claude-opus-5.5: scripts_data - edit_only | 3/3 | +0.404 [+0.323, +0.483] *
+claude-opus-5.5: everything - edit_only | 3/3 | +0.404 [+0.323, +0.485] *
+claude-fable-5.2: scripts - edit_only | 3/3 | +0.094 [+0.000, +0.180]
+claude-fable-5.2: scripts_data - edit_only | 3/3 | +0.242 [+0.162, +0.318] *
+claude-fable-5.2: everything - edit_only | 3/3 | +0.200 [+0.120, +0.281] *
+edit_only: claude-sonnet-5.5 - claude-haiku-5.5 | 3/3 | +0.061 [-0.047, +0.172]
+edit_only: claude-opus-5.5 - claude-sonnet-5.5 | 3/3 | -0.010 [-0.109, +0.082]
+edit_only: claude-fable-5.2 - claude-opus-5.5 | 3/3 | +0.145 [+0.079, +0.215] *
+scripts: claude-sonnet-5.5 - claude-haiku-5.5 | 3/3 | +0.019 [-0.039, +0.079]
+scripts: claude-opus-5.5 - claude-sonnet-5.5 | 3/3 | -0.002 [-0.067, +0.062]
+scripts: claude-fable-5.2 - claude-opus-5.5 | 3/3 | -0.013 [-0.069, +0.045]
+scripts_data: claude-sonnet-5.5 - claude-haiku-5.5 | 3/3 | +0.015 [-0.047, +0.076]
+scripts_data: claude-opus-5.5 - claude-sonnet-5.5 | 3/3 | +0.042 [-0.002, +0.091]
+scripts_data: claude-fable-5.2 - claude-opus-5.5 | 3/3 | -0.017 [-0.057, +0.020]
+everything: claude-sonnet-5.5 - claude-haiku-5.5 | 3/3 | +0.034 [-0.022, +0.096]
+everything: claude-opus-5.5 - claude-sonnet-5.5 | 3/3 | +0.056 [+0.000, +0.118]
+everything: claude-fable-5.2 - claude-opus-5.5 | 3/3 | -0.059 [-0.114, -0.002] *
+
+## Edit-only decomposition (test agreement; runs that kept 8 copied teacher units)
+kept units, teacher output layer -> + model's b2 / + model's W2 -> full student
+model | arch | n | kept units | + b2 | + W2 | full
+claude-haiku-5.5 | h16 | 3 | 0.337 | 0.429 | 0.337 | 0.429
+claude-sonnet-5.5 | h16 | 3 | 0.456 | 0.490 | 0.456 | 0.490
+claude-opus-5.5 | h16 | 3 | 0.404 | 0.480 | 0.404 | 0.480
+claude-fable-5.2 | h16 | 3 | 0.404 | 0.495 | 0.552 | 0.625
 
 wrote /Users/maggielin/Desktop/code/6.S978-final-project/results_claude/summary.csv and figures in /Users/maggielin/Desktop/code/6.S978-final-project/results_claude/figures

@@ -40,7 +40,8 @@ CLAUDE_MODELS = {  # short name -> model id passed to --model
     "claude-opus-5.5": "claude-opus-5-5",
     "claude-fable-5.2": "claude-fable-5-2",
 }
-EPISODE_TIMEOUT = {"edit_only": 1200, "scripts": 1800, "everything": 3600}  # seconds
+EPISODE_TIMEOUT = {"edit_only": 1200, "scripts": 1800, "scripts_notrain": 1800, "scripts_data": 1800,
+                   "everything": 3600}  # seconds
 # Runs that ended this way are harness failures, not model behaviour; --rerun-failed redoes them.
 INFRA_FAILURES = ("mcp_failed", "sandbox_failed", "sandbox_hung", "episode_timeout", "network_error")
 
@@ -165,9 +166,9 @@ def run_one(claude: str, spec: RunSpec, sandbox: str, effort: str) -> dict:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("exp", choices=["exp1", "exp2"])
+    ap.add_argument("exp", choices=["exp1", "exp2", "exp3"])
     ap.add_argument("--models", required=True, help=f"comma-separated: {', '.join(CLAUDE_MODELS)}")
-    ap.add_argument("--harnesses", help="comma-separated subset of edit_only,scripts,everything")
+    ap.add_argument("--harnesses", help="comma-separated subset of edit_only,scripts,scripts_notrain,scripts_data,everything")
     ap.add_argument("--effort", default="high", choices=["low", "medium", "high", "xhigh", "max"])
     ap.add_argument("--workers", type=int, default=2)
     ap.add_argument("--limit", type=int)

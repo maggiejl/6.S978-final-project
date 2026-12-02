@@ -111,21 +111,41 @@ How it is kept comparable to the OpenRouter harness:
   default; the run seed is passed to the API.
 - **Baselines**: magnitude pruning keeps the hidden units with the largest ‖incoming‖·‖outgoing‖. Distillation
   trains a fresh half-width student on the teacher's soft labels over the training inputs (Adam, batch 64,
-  0–3000 steps, 3 seeds); its value at 3000 steps is the distillation ceiling.
+  0–3000 steps, 3 seeds); its value at 3000 steps is the **distillation reference** (not a ceiling: longer or
+  better-initialized training beats it).
+- **Non-LLM references** (`python -m weightedit.references`, ~15 s, writes `references.json` per teacher): fixed
+  scripts that start from the same rounded teacher the LLM sees, showing what the tools alone buy. Data-free neuron
+  merging (Srinivas & Babu 2015: fold each removed unit's outgoing weights into its most similar kept unit); pruning + bias
+  fix; pruning (magnitude or greedy) + least-squares refit of the output layer to the teacher's logits on N(0,1)
+  inputs (data-free, what the `scripts` tier could write) or on the training inputs (what `everything` could
+  write); and distillation started from the pruned + refit student instead of a fresh init.
 - **Metrics** (all against the full-precision teacher): test and OOD agreement and KL(teacher‖student), test
   accuracy, error agreement (on test inputs the teacher gets wrong, how often the student makes the same
-  prediction), % of distillation ceiling, equivalent distillation steps (interpolated on the mean distillation
-  curve; empty if the student beats the ceiling), and whether each student hidden unit is copied from a teacher
-  unit (cosine ≥ 0.99 and norm within 5%) or new.
+  prediction), % of the distillation reference, equivalent distillation steps (interpolated on the mean
+  distillation curve; empty if the student beats the reference), and whether each student hidden unit is copied
+  from a teacher unit (cosine ≥ 0.99 of incoming weights + bias; scale-invariant, since a ReLU unit can be
+  rescaled without changing the function; `n_copied_exact` also requires norms within 5%).
+- **Reporting** (`analyze`): mean ± std over seeds, a 95% bootstrap CI that resamples seeds and test examples
+  jointly (the test set is only 198 points, so agreement moves in 0.5% steps; KL is reported alongside), best of
+  3 seeds picked by validation agreement, output tokens and API-equivalent cost per cell. Edit-only runs that
+  keep 8 copied teacher units get a decomposition: the kept units with the teacher's output layer, then + the
+  model's output bias or + its output weights (both orders), then the full student.
+  Edit-only runs are also scored on all 990 real inputs (those agents see no data, so every input is unseen).
+  Paired tables give the difference between two conditions with a 95% bootstrap CI that resamples the same
+  examples for both (most example noise cancels): adjacent models in each family, and each harness vs edit-only.
+- **Context window:** GPT requests are sent with `transforms: []`, so OpenRouter returns an error instead of
+  silently compressing an over-long conversation. That error ends the episode as `context_exhausted` and the
+  student on disk is scored, like running out of tool calls. `run --rerun-failed` redoes API errors and older
+  runs that overflowed.
 
-## Baselines (test agreement with the teacher)
+## Baselines and references (test agreement with the teacher)
 
-| teacher | params | student params | teacher test acc | magnitude pruning | distillation @3000 |
-|---|---|---|---|---|---|
-| h8 | 203 | 107 | 0.803 | 0.237 | 0.700 |
-| h16 | 395 | 203 | 0.934 | 0.414 | 0.800 |
-| h32 | 779 | 395 | 0.934 | 0.525 | 0.919 |
-| h64 | 1547 | 779 | 0.929 | 0.662 | 0.929 |
+| teacher | params | student params | teacher test acc | rounded teacher | magnitude pruning | neuron merging | prune + bias fix | prune + LS refit, N(0,1) | prune + LS refit, train data | greedy + LS refit, N(0,1) | greedy + LS refit, train data | distill from pruned | distill ref (3000 steps) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| h8 | 203 | 107 | 0.803 | 0.995 | 0.237 | 0.222 | 0.354 | 0.389 | 0.515 | 0.520 | 0.515 | 0.746 | 0.700 |
+| h16 | 395 | 203 | 0.934 | 1.000 | 0.414 | 0.389 | 0.444 | 0.646 | 0.778 | 0.636 | 0.813 | 0.867 | 0.800 |
+| h32 | 779 | 395 | 0.934 | 1.000 | 0.525 | 0.631 | 0.545 | 0.778 | 0.874 | 0.813 | 0.843 | 0.943 | 0.919 |
+| h64 | 1547 | 779 | 0.929 | 1.000 | 0.662 | 0.763 | 0.722 | 0.939 | 0.960 | 0.929 | 0.960 | 0.978 | 0.929 |
 
 Rounding the teacher to 3 significant figures changes a few predictions (h16: 0 on test, 4 of 1000 OOD inputs);
 the exact counts per split are in each teacher's `meta.json` under `rounding_check`.
@@ -134,13 +154,14 @@ the exact counts per split are in each teacher's `meta.json` under `rounding_che
 
 ```
 data/vowel.arff            OpenML vowel dataset
-artifacts/teachers/<arch>/ teacher.json, meta.json, baselines.json
+artifacts/teachers/<arch>/ teacher.json, meta.json, baselines.json, references.json
 sandbox/Dockerfile         container for the tool tiers
 weightedit/
   data.py        loading, splits, OOD inputs
   mlp.py         numpy MLP, Adam training, rounding/formatting
   teachers.py    architectures and teacher training
   baselines.py   magnitude pruning, distillation curve
+  references.py  non-LLM scripted references (neuron merging, prune/greedy + LS refit, distill from pruned)
   metrics.py     fidelity, error agreement, equivalent steps, unit origins
   prompts.py     prompts and tool definitions per tier, student-file validation
   llm.py         OpenRouter client with tool calling (stdlib only) and mock client
@@ -148,7 +169,7 @@ weightedit/
   sandbox.py     Docker (or local, dry-run only) code execution
   models.py      model short names -> OpenRouter ids
   harness.py     the tool loop shared by all tiers
-  prepare.py     train teachers + compute baselines
+  prepare.py     train teachers + compute baselines (retrains teachers; references.py does not)
   run.py         experiment runner
   analyze.py     tables, CSV, figures
 ```

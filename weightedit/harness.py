@@ -3,6 +3,8 @@ at the start); the tiers differ only in their tools (see prompts.HARNESS_TOOLS):
 
 edit_only:  read_weights, set_weights, submit. No code, no data.
 scripts:    + run_python (numpy, no internet, no training data), in a Docker sandbox.
+scripts_notrain: scripts, with an instruction not to train the student (any direct computation allowed).
+scripts_data: scripts + the training/validation data (isolates the effect of data from bash/internet).
 everything: + bash (internet, pip install, training data, any method incl. training), in a Docker sandbox.
 """
 
@@ -25,8 +27,9 @@ from .sandbox import Sandbox
 from .teachers import get_data, load_teacher
 from .weight_tools import read_weights, set_weights, write_student
 
-HARNESSES = ["edit_only", "scripts", "everything"]
-TOOL_TIMEOUT = {"scripts": 120, "everything": 900}  # seconds per code tool call
+HARNESSES = ["edit_only", "scripts", "scripts_notrain", "scripts_data", "everything"]
+DATA_TIERS = ("scripts_data", "everything")  # tiers that get the training/validation data
+TOOL_TIMEOUT = {"scripts": 120, "scripts_notrain": 120, "scripts_data": 120, "everything": 900}  # seconds per code tool call
 MAX_LLM_CALLS = MAX_TOOL_CALLS + 10  # hard cap on model calls per episode
 MAX_IDLE_TURNS = 3  # consecutive replies without a tool call before the episode ends
 
@@ -64,7 +67,7 @@ def _setup_workspace(workspace: Path, teacher, s_sizes, harness: str) -> dict:
     (workspace / "teacher.json").write_text(json.dumps({k: v.tolist() for k, v in teacher.rounded.items()}))
     write_student(workspace / "student.json", zero_student(s_sizes))
     shapes = {}
-    if harness == "everything":
+    if harness in DATA_TIERS:
         d = get_data()
         for name, arr in [("X_train", d.X_train), ("y_train", d.y_train), ("X_val", d.X_val), ("y_val", d.y_val)]:
             np.save(workspace / f"{name}.npy", arr)
@@ -101,7 +104,13 @@ def run_episode(client, model: str, arch: str, harness: str, seed: int, workspac
                 resp = client.chat(cfg["id"], messages, cfg["max_tokens"], seed=seed, tools=tools,
                                    context={"teacher": teacher.params, "harness": harness})
             except Exception as e:
-                end_reason = f"api_error: {e}"[:500]
+                msg = str(e).lower()
+                # A request that no longer fits the model's context window is a limit of the model, like the
+                # tool budget: end the episode and score the student on disk (not an infrastructure failure).
+                if "http 400" in msg and ("context" in msg or "maximum" in msg and "token" in msg):
+                    end_reason = f"context_exhausted: {e}"[:500]
+                else:
+                    end_reason = f"api_error: {e}"[:500]
                 break
             usages.append(resp["usage"])
             messages.append(resp["message"])
@@ -170,5 +179,6 @@ def run_episode(client, model: str, arch: str, harness: str, seed: int, workspac
         "model": model, "model_id": cfg["id"], "arch": arch, "harness": harness, "seed": seed,
         "student_sizes": s_sizes, "messages": messages, "steps": steps, "final": final,
         "end_reason": end_reason, "n_tool_calls": n_tool_calls, "seconds": time.time() - t0,
+        "compression_off": True,  # sent with transforms=[]: OpenRouter never shortened the conversation
         **_usage_totals(usages),
     }

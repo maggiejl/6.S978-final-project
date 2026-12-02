@@ -72,8 +72,10 @@ def equivalent_steps(agreement: float, curve: dict) -> float | None:
 def unit_origins(student: dict, teacher: dict, cos_thresh: float = 0.99, norm_tol: float = 0.05) -> dict:
     """Classify each first-layer student hidden unit as copied from a teacher unit or new.
 
-    A unit counts as copied if its incoming weights + bias have cosine similarity
-    >= cos_thresh with some teacher unit and norms within norm_tol (relative).
+    A ReLU unit is unchanged as a function if its incoming weights + bias are scaled by a > 0 and its outgoing
+    weights by 1/a, so "copied" is decided by direction only: cosine similarity >= cos_thresh between the
+    unit's incoming weights + bias and some teacher unit's. `n_copied_exact` additionally requires the norms
+    to match within norm_tol (the stricter, scale-sensitive definition used before).
     """
     S = np.vstack([student["W1"], student["b1"][None, :]]).T  # (h_s, in+1)
     T = np.vstack([teacher["W1"], teacher["b1"][None, :]]).T  # (h_t, in+1)
@@ -81,14 +83,16 @@ def unit_origins(student: dict, teacher: dict, cos_thresh: float = 0.99, norm_to
     Tn = np.linalg.norm(T, axis=1, keepdims=True)
     cos = (S / np.maximum(Sn, 1e-12)) @ (T / np.maximum(Tn, 1e-12)).T
     best = cos.argmax(1)
-    copied = []
+    copied, exact = [], []
     for j, k in enumerate(best):
         rel = abs(Sn[j, 0] - Tn[k, 0]) / max(Tn[k, 0], 1e-12)
-        copied.append(bool(cos[j, k] >= cos_thresh and rel <= norm_tol))
+        copied.append(bool(cos[j, k] >= cos_thresh))
+        exact.append(bool(cos[j, k] >= cos_thresh and rel <= norm_tol))
     n_copied = int(sum(copied))
     return {
         "n_units": int(len(S)),
         "n_copied": n_copied,
+        "n_copied_exact": int(sum(exact)),
         "n_new": int(len(S) - n_copied),
         "copied_from": [int(best[j]) if c else None for j, c in enumerate(copied)],
         "max_cos": [float(cos[j, best[j]]) for j in range(len(S))],

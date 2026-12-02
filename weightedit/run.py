@@ -44,7 +44,9 @@ def plan(exp: str, models: list[str]) -> list[RunSpec]:
     if exp == "exp1":  # model capability x teacher width, weight-editing tools only
         return [RunSpec(m, a, "edit_only", s) for m in models for a in ["h8", "h16", "h32", "h64"] for s in SEEDS]
     if exp == "exp2":  # model capability x harness tier, 16-unit teacher
-        return [RunSpec(m, "h16", h, s) for m in models for h in ["edit_only", "scripts", "everything"] for s in SEEDS]
+        return [RunSpec(m, "h16", h, s) for m in models for h in ["edit_only", "scripts", "scripts_data", "everything"] for s in SEEDS]
+    if exp == "exp3":  # computation without training: scripts tier, told not to optimize the student's weights
+        return [RunSpec(m, "h16", "scripts_notrain", s) for m in models for s in SEEDS]
     raise ValueError(f"unknown experiment {exp}")
 
 
@@ -59,7 +61,7 @@ def load_dotenv() -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("exp", choices=["exp1", "exp2"])
+    ap.add_argument("exp", choices=["exp1", "exp2", "exp3"])
     ap.add_argument("--models", help="comma-separated short names from weightedit/models.py (default: all)")
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--limit", type=int, help="run at most this many new episodes")
@@ -95,7 +97,12 @@ def main() -> None:
             if not args.rerun_failed:
                 continue
             rec = json.loads(path.read_text())
-            if not str(rec.get("end_reason") or "").startswith("api_error"):
+            # also redo runs from before transforms=[] whose requests exceeded the context window
+            # (OpenRouter silently compressed them, so the model never saw the whole conversation)
+            ctx = MODELS.get(rec["model"], {}).get("context", 10**9)
+            overflow = not (rec.get("compression_off") or str(rec.get("end_reason")).startswith("context_exhausted")) and any((st["usage"].get("prompt_tokens") or 0) + (st["usage"].get("completion_tokens") or 0)
+                           > ctx for st in rec.get("steps", []))
+            if not (str(rec.get("end_reason") or "").startswith("api_error") or overflow):
                 continue
         todo.append(s)
     n_saved = len(specs) - len(todo)

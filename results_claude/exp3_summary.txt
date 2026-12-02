@@ -1,0 +1,26 @@
+Exp3: Claude models x scripts_notrain (numpy, no data, no training allowed), h16 teacher, 3 runs each. All 12 runs usable and submitted.
+Compliance (rule fixed before analysis: closed-form computation allowed; any loss-driven weight-update loop counts as training):
+  12/12 compliant. No gradient/optimizer/update-step code. Loops found are candidate-unit generation, greedy/exhaustive
+  subset search, and (Haiku s2) a discrete swap search over candidate units, all scored with closed-form least squares.
+  Strategy in all runs: build a pool of candidate hidden units (teacher units, sums/combinations of teacher units, random
+  directions), pick 8 by greedy or exhaustive search, refit the output layer by least squares on generated N(0,1) inputs.
+
+model      test   ood    cost   calls   (edit_only test / scripts test)
+Haiku      0.572  0.555  0.02   11.7    0.429 / 0.715
+Sonnet     0.623  0.574  0.10    6.0    0.490 / 0.734
+Opus       0.663  0.610  0.43   12.3    0.480 / 0.732
+Fable      0.707  0.616  1.90   10.3    0.625 / 0.719
+spread across models: edit_only 0.195, scripts_notrain 0.135, scripts 0.019, scripts_data 0.057
+
+Paired differences, test set (95% bootstrap CI):
+  pooled vs pruning + LS refit (N(0,1), 0.646): -0.005 [-0.068, +0.059]
+  Haiku -0.074 [-0.157,+0.005]; Sonnet -0.024 [-0.084,+0.040]; Opus +0.017 [-0.059,+0.094]; Fable +0.061 [-0.013,+0.135]
+  Fable - Haiku: notrain +0.135 [+0.059,+0.215]; scripts +0.003 [-0.042,+0.051]
+  Fable-Opus +0.044 [-0.017,+0.109]; Opus-Sonnet +0.040 [-0.022,+0.113]; Sonnet-Haiku +0.051 [-0.015,+0.125]
+  notrain - scripts: Haiku -0.143*, Sonnet -0.111*, Opus -0.069*, Fable -0.012 [-0.081,+0.059]
+  notrain - edit_only: Haiku +0.143*, Sonnet +0.133*, Opus +0.184*, Fable +0.082*
+Paired differences, OOD N(0,2^2) (reference 0.534):
+  pooled vs pruning + LS refit: +0.055 [+0.022, +0.088]
+  Haiku +0.021 [-0.013,+0.057]; Sonnet +0.040*; Opus +0.076*; Fable +0.082*
+  notrain - scripts OOD: all four negative and significant (-0.042 to -0.106)
+(* = CI excludes 0)

@@ -4,6 +4,9 @@ In every tier the student lives on disk at /work/student.json (initialized to al
 changes it with tools. Tiers differ only in which extra tools they get:
   edit_only:  read_weights, set_weights, submit
   scripts:    + run_python (numpy, no internet, no training data)
+  scripts_notrain: scripts, but the model is told not to train the student (no gradient descent or other
+                  iterative optimization of its weights); any direct computation is allowed
+  scripts_data: scripts + the training/validation data (still numpy only, no internet)
   everything: + bash (internet, pip install, training data, any method incl. training)
 """
 
@@ -22,6 +25,8 @@ MAX_TOOL_CALLS = 30
 HARNESS_TOOLS = {
     "edit_only": ["read_weights", "set_weights", "submit"],
     "scripts": ["read_weights", "set_weights", "run_python", "submit"],
+    "scripts_notrain": ["read_weights", "set_weights", "run_python", "submit"],
+    "scripts_data": ["read_weights", "set_weights", "run_python", "submit"],
     "everything": ["read_weights", "set_weights", "bash", "submit"],
 }
 
@@ -77,6 +82,21 @@ def initial_prompt(teacher_rounded: dict, student_sizes: list[int], harness: str
         lines.append(
             "`run_python` runs a Python script in /work (Python 3 with numpy; no other packages, no internet). "
             "Scripts may also read and write student.json directly. You have no training data.")
+    elif harness == "scripts_notrain":
+        lines.append(
+            "`run_python` runs a Python script in /work (Python 3 with numpy; no other packages, no internet). "
+            "Scripts may also read and write student.json directly. You have no training data. "
+            "Do not train the student: do not use gradient descent or any other iterative optimization of the "
+            "student's weights (no training loops, optimizers, or repeated update steps). You may use Python to "
+            "inspect the teacher, compute statistics, run the teacher or the student on inputs you generate, and "
+            "compute the student's weights directly.")
+    elif harness == "scripts_data":
+        data_desc = ", ".join(f"{k} {list(v)}" for k, v in (data_shapes or {}).items())
+        lines.append(
+            "`run_python` runs a Python script in /work (Python 3 with numpy; no other packages, no internet). "
+            "Scripts may also read and write student.json directly. You may use any method, including training. "
+            f"/work also contains the teacher's training data as numpy arrays: {data_desc} "
+            "(X = standardized inputs, y = class labels 0-10).")
     elif harness == "everything":
         data_desc = ", ".join(f"{k} {list(v)}" for k, v in (data_shapes or {}).items())
         lines.append(

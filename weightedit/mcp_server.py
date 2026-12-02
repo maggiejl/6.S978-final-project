@@ -20,12 +20,12 @@ from typing import Any
 
 from mcp.server.fastmcp import FastMCP
 
+from .harness import TOOL_TIMEOUT
 from .prompts import HARNESS_TOOLS, MAX_TOOL_CALLS, ParseError, parse_student_json
 from .sandbox import Sandbox
 from .teachers import load_teacher
 from .weight_tools import read_weights as _read, set_weights as _set
 
-TOOL_TIMEOUT = {"scripts": 120, "everything": 900}
 
 
 def main() -> None:
