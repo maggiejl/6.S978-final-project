@@ -44,8 +44,8 @@ def student(res, model, arch, seed, sizes):
 
 # ---------------------------------------------------------------- (A) recipe choice vs execution
 print("(A) model's student vs exact LS refit on its own kept units vs LS refit on magnitude-pruned units (test)")
-MODELS = [("results_claude", m, "h16") for m in ["claude-haiku-5.5", "claude-sonnet-5.5", "claude-opus-5.5",
-                                                 "claude-fable-5.2"]]
+MODELS = [("results_claude", m, a) for m in ["claude-haiku-5.5", "claude-sonnet-5.5", "claude-opus-5.5",
+                                             "claude-fable-5.2"] for a in ["h8", "h16", "h32", "h64"]]
 MODELS += [("results", "gpt-5.6-sol", a) for a in ["h8", "h16", "h32", "h64"]]
 for res, model, arch in MODELS:
     t = load_teacher(arch)
@@ -114,6 +114,45 @@ print("  LS kept+linear - Astra     ", paired(cols["ls_kept_linear"], cols["astr
 print("  LS kept+linear - LS kept   ", paired(cols["ls_kept_linear"], cols["ls_kept"]))
 print("  LS kept+linear - LS 32 mag ", paired(cols["ls_kept_linear"], cols["ls_mag"]))
 print("  LS mag21+linear - LS 32 mag", paired(cols["ls_mag_linear"], cols["ls_mag"]))
+sol = [agree(forward(student("results", "gpt-5.6-sol", "h64", s, sizes), X)) for s in range(3)]
+print("  Astra no slope - Sol       ", paired(cols["no_slope"], sol))
+
+# ---------------------------------------------------------------- (B2) Fable's always-on units
+print("(B2) Fable 5.2 runs with always-on units (test agreement)")
+for arch, seeds in [("h32", [0, 1, 2]), ("h64", [1])]:
+    t = load_teacher(arch)
+    tr, sizes = t.rounded, t.meta["student_sizes"]
+    yt = forward(t.params, d.X_test).argmax(1)
+    X = d.X_test
+    agree = lambda logits: logits.argmax(1) == yt  # noqa: E731
+    fab, noslope, exact, lskl = [], [], [], []
+    for s in seeds:
+        st = student("results_claude", "claude-fable-5.2", arch, s, sizes)
+        lin = ((G @ st["W1"] + st["b1"]) > 0).all(0)
+        slope = st["W1"][:, lin] @ st["W2"][lin]
+        full = forward(st, X)
+        S = np.vstack([st["W1"][:, ~lin], st["b1"][~lin]]).T
+        T = np.vstack([tr["W1"], tr["b1"]]).T
+        kept = sorted(set(((S / np.linalg.norm(S, axis=1, keepdims=True))
+                           @ (T / np.linalg.norm(T, axis=1, keepdims=True)).T).argmax(1)))
+        drop = np.setdiff1d(np.arange(tr["W1"].shape[1]), kept)
+        target = relu_hidden(tr, G)[:, drop] @ tr["W2"][drop]
+        opt, *_ = np.linalg.lstsq(np.hstack([G, np.ones((len(G), 1))]), target, rcond=None)
+        fab.append(agree(full))
+        noslope.append(agree(full - X @ slope))
+        exact.append(agree(full - X @ slope + X @ opt[:-1]))
+        feats = lambda Z: np.hstack([relu_hidden(tr, Z)[:, kept], Z, np.ones((len(Z), 1))])  # noqa: E731
+        sol_, *_ = np.linalg.lstsq(feats(G), forward(tr, G), rcond=None)
+        lskl.append(agree(feats(X) @ sol_))
+        print(f"  {arch} s{s}: {int(lin.sum())} always-on units, {len(kept)} kept units")
+    ref = [agree(forward(refit(tr, magnitude_keep(tr), G, forward(tr, G))[0], X))]
+    print(f"  {arch}: Fable {np.mean([x.mean() for x in fab]):.3f}  no slope {np.mean([x.mean() for x in noslope]):.3f}"
+          f"  exact slope {np.mean([x.mean() for x in exact]):.3f}  LS kept+linear {np.mean([x.mean() for x in lskl]):.3f}"
+          f"  LS on magnitude units {ref[0].mean():.3f}")
+    print(f"  {arch} Fable - no slope        ", paired(fab, noslope))
+    print(f"  {arch} exact slope - Fable     ", paired(exact, fab))
+    print(f"  {arch} LS kept+linear - Fable  ", paired(lskl, fab))
+    print(f"  {arch} LS kept+linear - LS mag ", paired(lskl, ref))
 
 # ---------------------------------------------------------------- (C) longer data distillation, 16-unit teacher
 print("(C) distillation on the training inputs, 16-unit teacher, lr 5e-3, 5 seeds (test agreement)")
